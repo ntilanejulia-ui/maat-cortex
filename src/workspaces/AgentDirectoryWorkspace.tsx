@@ -1,0 +1,536 @@
+import React, { useState, useMemo } from 'react';
+import { useCortex } from '../context/CortexStore';
+import { Agent, AgentPermission, AgentStatus } from '../types';
+import {
+  Bot,
+  Plus,
+  Search,
+  Shield,
+  Layers,
+  Wrench,
+  CheckCircle2,
+  X,
+  Edit2,
+  Archive,
+  ArrowUpRight,
+} from 'lucide-react';
+
+export const AgentDirectoryWorkspace: React.FC = () => {
+  const {
+    agents,
+    scopes,
+    addAgent,
+    updateAgent,
+    archiveAgent,
+    setActiveWorkspace,
+  } = useCortex();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const [isRegistering, setIsRegistering] = useState(false);
+
+  // Form State
+  const [name, setName] = useState('');
+  const [handle, setHandle] = useState('');
+  const [role, setRole] = useState('');
+  const [mission, setMission] = useState('');
+  const [provider, setProvider] = useState<Agent['provider']>('Anthropic');
+  const [modelRuntime, setModelRuntime] = useState('Claude 3.7 Sonnet / Direct MCP');
+  const [capabilitiesInput, setCapabilitiesInput] = useState('Task Execution, Code Analysis');
+  const [selectedScopes, setSelectedScopes] = useState<string[]>([scopes[0]?.id || '']);
+  const [selectedPermissions, setSelectedPermissions] = useState<AgentPermission[]>([
+    'observe',
+    'retrieve',
+    'propose',
+  ]);
+  const [connectedMCPsInput, setConnectedMCPsInput] = useState('cortex-core-mcp');
+  const [operatingInstructions, setOperatingInstructions] = useState('');
+
+  const allPermissions: { id: AgentPermission; label: string; desc: string }[] = [
+    { id: 'observe', label: 'Observe', desc: 'Read event streams & public states' },
+    { id: 'retrieve', label: 'Retrieve', desc: 'Query brain documents & records' },
+    { id: 'propose', label: 'Propose', desc: 'Author drafts and candidate plans' },
+    { id: 'create', label: 'Create', desc: 'Create tasks and non-critical records' },
+    { id: 'update', label: 'Update', desc: 'Modify assigned work items' },
+    { id: 'execute', label: 'Execute', desc: 'Dispatch tools & autonomous workflows' },
+    { id: 'administer', label: 'Administer', desc: 'Scope grants & governance (Desmond only)' },
+  ];
+
+  const filteredAgents = useMemo(() => {
+    return agents.filter((ag) => {
+      const isSimulated = ag.status === 'simulated' || ag.status === 'online' || ag.status === 'working' || ag.status === 'idle';
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'simulated' && isSimulated) ||
+        ag.status === statusFilter;
+      const q = searchQuery.toLowerCase();
+      const matchesQuery =
+        searchQuery === '' ||
+        ag.name.toLowerCase().includes(q) ||
+        ag.handle.toLowerCase().includes(q) ||
+        ag.role.toLowerCase().includes(q) ||
+        ag.capabilities.some((c) => c.toLowerCase().includes(q));
+      return matchesStatus && matchesQuery;
+    });
+  }, [agents, statusFilter, searchQuery]);
+
+  const selectedAgent = useMemo(() => {
+    return agents.find((a) => a.id === selectedAgentId) || null;
+  }, [agents, selectedAgentId]);
+
+  const handleRegisterAgent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !role.trim()) return;
+
+    const capabilities = capabilitiesInput
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+    const connectedMCPs = connectedMCPsInput
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+
+    addAgent({
+      name,
+      handle: handle.startsWith('@') ? handle : `@${handle}`,
+      role,
+      mission,
+      provider,
+      modelRuntime,
+      status: 'simulated',
+      capabilities,
+      assignedScopes: selectedScopes,
+      permissions: selectedPermissions,
+      connectedMCPs,
+      operatingInstructions,
+      handoversCount: 0,
+      health: 'healthy',
+    });
+
+    setIsRegistering(false);
+    setName('');
+    setHandle('');
+    setRole('');
+    setMission('');
+  };
+
+  const togglePermission = (perm: AgentPermission) => {
+    if (selectedPermissions.includes(perm)) {
+      setSelectedPermissions(selectedPermissions.filter((p) => p !== perm));
+    } else {
+      setSelectedPermissions([...selectedPermissions, perm]);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Workspace Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-slate-400">
+            <span>Organizational Registry</span>
+            <span aria-hidden="true">·</span>
+            <span>Agent Directory & Sub-Nodes</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-amber-400 font-mono">Scoped Permissions Matrix</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-100 mt-1 flex items-center gap-2">
+            <Bot className="w-6 h-6 text-amber-400" />
+            Agent Directory & Node Registry
+          </h1>
+        </div>
+
+        <button
+          onClick={() => setIsRegistering(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors min-h-[38px]"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Register New Node</span>
+        </button>
+      </div>
+
+      {/* Filter and Search Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
+          {['all', 'simulated', 'unverified', 'unconfirmed', 'offline'].map((st) => (
+            <button
+              key={st}
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-lg whitespace-nowrap capitalize transition-colors ${
+                statusFilter === st
+                  ? 'bg-amber-500/15 text-amber-300 font-medium border border-amber-500/30'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900 border border-transparent'
+              }`}
+            >
+              {st === 'all' ? `All Nodes (${agents.length})` : st}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search agents, handles, capabilities..."
+            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+      </div>
+
+      {/* Agents Roster Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredAgents.map((ag) => {
+          const isSimulatedStatus = ag.status === 'simulated' || ag.status === 'online' || ag.status === 'working' || ag.status === 'idle';
+          const statusLabel = ag.status === 'unconfirmed'
+            ? 'UNCONFIRMED: not named in the Cortex brief'
+            : ag.status === 'unverified'
+            ? 'UNVERIFIED'
+            : isSimulatedStatus
+            ? 'SIMULATED'
+            : ag.status.toUpperCase();
+
+          const statusBadge = ag.status === 'unconfirmed'
+            ? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
+            : ag.status === 'unverified'
+            ? 'text-slate-400 bg-slate-800 border-slate-700'
+            : 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+
+          return (
+            <div
+              key={ag.id}
+              className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition-all flex flex-col justify-between space-y-3"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {ag.isSeed && (
+                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          SAMPLE
+                        </span>
+                      )}
+                      <h3 className="text-sm font-bold text-slate-100">
+                        {ag.name}
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-mono text-amber-400/90">
+                      {ag.handle}
+                    </span>
+                  </div>
+
+                  <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadge}`}>
+                    {statusLabel}
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-300 font-medium leading-snug">
+                  {ag.role}
+                </p>
+
+                <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                  {ag.mission}
+                </p>
+
+                {/* Capabilities */}
+                <div className="mt-3 flex items-center gap-1.5 flex-wrap">
+                  {ag.capabilities.length === 0 ? (
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-950 text-slate-500 border border-slate-800 italic font-mono">
+                      No capabilities assumed
+                    </span>
+                  ) : (
+                    ag.capabilities.map((cap) => (
+                      <span
+                        key={cap}
+                        className="text-[10px] px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800"
+                      >
+                        {cap}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Footer Meta & Inspect Trigger */}
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                <span className="truncate">{ag.provider} · {ag.health}</span>
+                <button
+                  onClick={() => setSelectedAgentId(ag.id)}
+                  className="text-xs text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1"
+                >
+                  <span>Inspect</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Registration Modal */}
+      {isRegistering && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <Bot className="w-5 h-5 text-amber-400" />
+                <h2 className="text-sm font-semibold text-slate-100">
+                  Register New Agent Node
+                </h2>
+              </div>
+              <button
+                onClick={() => setIsRegistering(false)}
+                className="text-slate-400 hover:text-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleRegisterAgent} className="p-5 space-y-4 overflow-y-auto text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    AGENT NAME
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Sentinel Prime"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    HANDLE
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={handle}
+                    onChange={(e) => setHandle(e.target.value)}
+                    placeholder="@sentinel.prime"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  ROLE & TITLE
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  placeholder="e.g. Infrastructure Security & Vulnerability Auditor"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  MISSION STATEMENT
+                </label>
+                <textarea
+                  rows={2}
+                  value={mission}
+                  onChange={(e) => setMission(e.target.value)}
+                  placeholder="Continuous inspection of database rules and MCP security invariants..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    PROVIDER / PLATFORM
+                  </label>
+                  <select
+                    value={provider}
+                    onChange={(e) => setProvider(e.target.value as Agent['provider'])}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="Anthropic">Anthropic (Claude)</option>
+                    <option value="OpenAI">OpenAI (GPT-4o/o3)</option>
+                    <option value="Google">Google (Gemini 2.5/Flash)</option>
+                    <option value="Local/Ollama">Local / Ollama (Self-Hosted)</option>
+                    <option value="Custom">Custom Agent Runtime (NAM)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    MODEL RUNTIME
+                  </label>
+                  <input
+                    type="text"
+                    value={modelRuntime}
+                    onChange={(e) => setModelRuntime(e.target.value)}
+                    placeholder="Claude 3.7 Sonnet / Direct MCP"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              {/* Permission Tiers Selection */}
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-2">
+                  7 PERMISSION LEVELS (PROPOSED, not approved by Desmond)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {allPermissions.map((p) => {
+                    const isChecked = selectedPermissions.includes(p.id);
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => togglePermission(p.id)}
+                        className={`p-2 rounded-lg border cursor-pointer transition-colors ${
+                          isChecked
+                            ? 'bg-amber-500/10 border-amber-500/40 text-slate-100'
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-xs">{p.label}</span>
+                          {isChecked && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />}
+                        </div>
+                        <p className="text-[10px] text-slate-500 mt-0.5">{p.desc}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  OPERATING INSTRUCTIONS (Prompt System Directive)
+                </label>
+                <textarea
+                  rows={3}
+                  value={operatingInstructions}
+                  onChange={(e) => setOperatingInstructions(e.target.value)}
+                  placeholder="Operate strictly within assigned scope. Record handovers into Cortex Brain."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsRegistering(false)}
+                  className="px-3 py-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-medium rounded-lg"
+                >
+                  Register Node
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Inspect Detail Modal */}
+      {selectedAgent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-800">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-100">{selectedAgent.name}</h2>
+                  <span className="text-xs font-mono text-amber-400">{selectedAgent.handle}</span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">{selectedAgent.role}</p>
+              </div>
+              <button
+                onClick={() => setSelectedAgentId(null)}
+                className="text-slate-400 hover:text-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <span className="text-[11px] font-mono text-slate-400 block mb-0.5">MISSION</span>
+                <p className="text-slate-300">{selectedAgent.mission}</p>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-mono text-slate-400 block mb-1">
+                  PERMISSIONS (7 Levels PROPOSED, not approved by Desmond)
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {selectedAgent.permissions.map((p) => (
+                    <span
+                      key={p}
+                      className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] font-mono uppercase"
+                    >
+                      {p}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-mono text-slate-400 block mb-1">CONNECTED TOOLS / MCPS</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {selectedAgent.connectedMCPs.map((mcp) => (
+                    <span
+                      key={mcp}
+                      className="px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800 text-[10px] font-mono"
+                    >
+                      {mcp}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-mono text-slate-400 block mb-0.5">RUNTIME</span>
+                <p className="text-slate-300 font-mono text-[11px]">{selectedAgent.modelRuntime}</p>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-mono text-slate-400 block mb-0.5">OPERATING INSTRUCTIONS</span>
+                <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
+                  {selectedAgent.operatingInstructions}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+              <button
+                onClick={() => {
+                  archiveAgent(selectedAgent.id);
+                  setSelectedAgentId(null);
+                }}
+                className="text-rose-400 hover:text-rose-300 flex items-center gap-1"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                <span>Archive Node</span>
+              </button>
+              <button
+                onClick={() => setSelectedAgentId(null)}
+                className="px-3 py-1.5 bg-slate-800 text-slate-200 rounded-lg hover:bg-slate-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
