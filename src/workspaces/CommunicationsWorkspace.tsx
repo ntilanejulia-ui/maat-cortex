@@ -101,24 +101,24 @@ export const CommunicationsWorkspace: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Organizational COMMS</span>
             <span aria-hidden="true">·</span>
             <span>SwarmHive Asynchronous Messaging Centre</span>
             <span aria-hidden="true">·</span>
-            <span className="text-amber-400 font-mono">Structured Envelope Doctrine</span>
+            <span className="text-primary font-mono">Structured Envelope Doctrine</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 mt-1 flex items-center gap-2">
-            <MessageSquareQuote className="w-6 h-6 text-amber-400" />
+          <h1 className="text-2xl font-bold tracking-tight text-text mt-1 flex items-center gap-2">
+            <MessageSquareQuote className="w-6 h-6 text-primary" />
             Communications & COMMS Ledger
           </h1>
         </div>
 
         <button
           onClick={() => setIsComposing(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors min-h-[38px]"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors min-h-[38px]"
         >
           <Send className="w-4 h-4" />
           <span>Compose COMMS</span>
@@ -134,8 +134,8 @@ export const CommunicationsWorkspace: React.FC = () => {
               onClick={() => setIntentFilter(it)}
               className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors uppercase font-mono text-[11px] ${
                 intentFilter === it
-                  ? 'bg-amber-500/15 text-amber-300 font-semibold border border-amber-500/30'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900 border border-transparent'
+                  ? 'bg-primary/15 text-primary font-semibold border border-primary/30'
+                  : 'text-text-muted hover:text-text hover:bg-surface-2 border border-transparent'
               }`}
             >
               {it === 'all' ? `All Intents (${comms.length})` : it}
@@ -144,150 +144,162 @@ export const CommunicationsWorkspace: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search COMMS subjects & body..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            className="w-full bg-surface-2 border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-text placeholder-text-muted focus:outline-none focus:border-primary"
           />
         </div>
       </div>
 
-      {/* Main Grid: Message Feed (4 cols) & Envelope Inspector (8 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[500px]">
-        {/* Message Feed */}
-        <div className="lg:col-span-4 space-y-2">
-          {filteredComms.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
-              No communications matching filter.
-            </div>
-          ) : (
-            filteredComms.map((msg) => {
-              const isSelected = activeMessage?.id === msg.id;
-              const intentColor = {
-                INSTRUCT: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
-                ASK: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-                CONSULT: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-                INFORM: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-              }[msg.intent];
-
-              return (
-                <div
-                  key={msg.id}
-                  onClick={() => handleSelectMessage(msg)}
-                  className={`p-3.5 rounded-xl cursor-pointer transition-all border ${
-                    isSelected
-                      ? 'bg-slate-900 border-amber-500/40 text-slate-100 shadow-sm'
-                      : 'bg-slate-950/60 border-slate-800/80 hover:bg-slate-900/60 text-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[11px] mb-1">
-                    <span className={`font-mono uppercase text-[10px] px-1.5 py-0.2 rounded border ${intentColor}`}>
-                      {msg.intent}
-                    </span>
-                    <span className="font-mono text-slate-500 text-[10px]">
-                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xs font-semibold text-slate-100 leading-snug truncate">
-                    {msg.subject}
-                  </h3>
-
-                  <p className="text-[11px] text-slate-400 mt-1 line-clamp-2">
-                    {msg.body}
-                  </p>
-
-                  <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-slate-400 mt-2">
-                    <span className="truncate">
-                      From: <strong>{msg.senderName}</strong> → {msg.recipientName}
-                    </span>
-                    {!msg.read && (
-                      <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0" title="Unread" />
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
+      {/* Main Grid: Empty State vs Feed & Inspector */}
+      {comms.length === 0 ? (
+        <div className="p-8 rounded-xl bg-surface border border-border text-center text-xs text-text-muted space-y-3">
+          <p>No messages in communications ledger. Dispatch a structured directive or advisory.</p>
+          <button
+            onClick={() => setIsComposing(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors"
+          >
+            <Send className="w-4 h-4" />
+            <span>Compose COMMS</span>
+          </button>
         </div>
-
-        {/* Message Inspector */}
-        <div className="lg:col-span-8">
-          {activeMessage ? (
-            <div className="p-6 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-5">
-              {/* Envelope Header Box */}
-              <div className="p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-2 text-xs font-mono">
-                <div className="flex items-center justify-between text-slate-400 pb-2 border-b border-slate-800/80 text-[11px]">
-                  <span>OFFICIAL COMMS ENVELOPE</span>
-                  <span className="text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    {activeMessage.deliveryStatus.toUpperCase()}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div>
-                    <span className="text-slate-500 block">SENDER (FROM):</span>
-                    <span className="text-slate-200">{activeMessage.senderName} ({activeMessage.senderType})</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">RECIPIENT (TO):</span>
-                    <span className="text-slate-200">{activeMessage.recipientName}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">INTENT:</span>
-                    <span className="text-amber-400 font-semibold">{activeMessage.intent}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">SCOPE:</span>
-                    <span className="text-slate-300">{activeMessage.scope}</span>
-                  </div>
-                </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[500px]">
+          {/* Message Feed */}
+          <div className="lg:col-span-4 space-y-2">
+            {filteredComms.length === 0 ? (
+              <div className="p-8 text-center rounded-xl bg-surface border border-border text-xs text-text-muted">
+                No communications matching filter.
               </div>
+            ) : (
+              filteredComms.map((msg) => {
+                const isSelected = activeMessage?.id === msg.id;
+                const intentColor = {
+                  INSTRUCT: 'text-danger bg-danger/10 border-danger/20',
+                  ASK: 'text-warning bg-warning/10 border-warning/20',
+                  CONSULT: 'text-brand-blue bg-brand-blue/10 border-brand-blue/20',
+                  INFORM: 'text-success bg-success/10 border-success/20',
+                }[msg.intent];
 
-              {/* Subject & Body */}
-              <div>
-                <h2 className="text-base font-bold text-slate-100">
-                  {activeMessage.subject}
-                </h2>
-                <div className="p-4 rounded-lg bg-slate-950/60 border border-slate-800/60 mt-3 text-xs text-slate-200 leading-relaxed font-mono whitespace-pre-wrap">
-                  {activeMessage.body}
+                return (
+                  <div
+                    key={msg.id}
+                    onClick={() => handleSelectMessage(msg)}
+                    className={`p-3.5 rounded-xl cursor-pointer transition-all border ${
+                      isSelected
+                        ? 'bg-surface border-primary/40 text-text shadow-sm'
+                        : 'bg-surface/60 border-border hover:bg-surface text-text-muted'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[11px] mb-1">
+                      <span className={`font-mono uppercase text-[10px] px-1.5 py-0.2 rounded border ${intentColor}`}>
+                        {msg.intent}
+                      </span>
+                      <span className="font-mono text-text-muted text-[10px]">
+                        {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+
+                    <h3 className="text-xs font-semibold text-text leading-snug truncate">
+                      {msg.subject}
+                    </h3>
+
+                    <p className="text-[11px] text-text-muted mt-1 line-clamp-2">
+                      {msg.body}
+                    </p>
+
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-[10px] text-text-muted mt-2">
+                      <span className="truncate">
+                        From: <strong>{msg.senderName}</strong> → {msg.recipientName}
+                      </span>
+                      {!msg.read && (
+                        <span className="w-2 h-2 rounded-full bg-primary shrink-0" title="Unread" />
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Message Inspector */}
+          <div className="lg:col-span-8">
+            {activeMessage ? (
+              <div className="p-6 rounded-xl bg-surface border border-border space-y-5">
+                {/* Envelope Metadata Header */}
+                <div className="p-4 rounded-lg bg-surface-2 border border-border space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] text-primary uppercase font-bold">
+                      OFFICIAL SWARMHIVE COMMS ENVELOPE
+                    </span>
+                    <span className="font-mono text-[11px] text-text-muted">
+                      ID: {activeMessage.id}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border font-mono text-[11px]">
+                    <div>
+                      <span className="text-text-muted block text-[10px]">FROM</span>
+                      <span className="text-text font-semibold">{activeMessage.senderName}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-muted block text-[10px]">TO</span>
+                      <span className="text-text font-semibold">{activeMessage.recipientName}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-muted block text-[10px]">INTENT</span>
+                      <span className="text-primary font-semibold">{activeMessage.intent}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-muted block text-[10px]">SCOPE</span>
+                      <span className="text-text truncate">{activeMessage.scope}</span>
+                    </div>
+                  </div>
                 </div>
+
+                {/* Subject & Body */}
+                <div className="space-y-2">
+                  <h2 className="text-base font-bold text-text">
+                    {activeMessage.subject}
+                  </h2>
+                  <div className="p-4 rounded-lg bg-surface-2/60 border border-border text-xs text-text leading-relaxed whitespace-pre-wrap font-sans">
+                    {activeMessage.body}
+                  </div>
+                </div>
+
+                {/* Contextual Links */}
+                {(activeMessage.relatedProjectId || activeMessage.relatedTaskId || activeMessage.relatedGoalId) && (
+                  <div className="p-3 rounded-lg bg-surface-2 border border-border text-xs flex items-center gap-3 text-text-muted">
+                    <span className="font-mono text-[10px] text-primary">CONTEXT:</span>
+                    {activeMessage.relatedProjectId && <span>Project: {activeMessage.relatedProjectId}</span>}
+                    {activeMessage.relatedTaskId && <span>Task: {activeMessage.relatedTaskId}</span>}
+                    {activeMessage.relatedGoalId && <span>Goal: {activeMessage.relatedGoalId}</span>}
+                  </div>
+                )}
               </div>
-
-              {/* Associated Context */}
-              {(activeMessage.relatedTaskId || activeMessage.relatedProjectId) && (
-                <div className="pt-2 flex items-center gap-3 text-xs text-slate-400">
-                  {activeMessage.relatedTaskId && (
-                    <span className="font-mono">Linked Task: <strong className="text-amber-400">{activeMessage.relatedTaskId}</strong></span>
-                  )}
-                  {activeMessage.relatedProjectId && (
-                    <span className="font-mono">Linked Project: <strong className="text-blue-400">{activeMessage.relatedProjectId}</strong></span>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="p-12 text-center rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
-              Select a message to view official envelope details.
-            </div>
-          )}
+            ) : (
+              <div className="p-12 text-center rounded-xl bg-surface border border-border text-xs text-text-muted">
+                Select a message from the feed to inspect envelope details.
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* COMMS Composer Modal */}
+      {/* Compose COMMS Modal */}
       {isComposing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-                <Send className="w-4 h-4 text-amber-400" />
-                Compose Official COMMS Message
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-surface border border-border rounded-xl shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                <Send className="w-4 h-4 text-primary" />
+                Dispatch SwarmHive Structured COMMS
               </h2>
-              <button onClick={() => setIsComposing(false)} className="text-slate-400 hover:text-slate-100">
+              <button onClick={() => setIsComposing(false)} className="text-text-muted hover:text-text">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -295,13 +307,13 @@ export const CommunicationsWorkspace: React.FC = () => {
             <form onSubmit={handleSendMessage} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    TO (RECIPIENT)
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    TO (RECIPIENT NODE)
                   </label>
                   <select
                     value={toRecipientId}
                     onChange={(e) => setToRecipientId(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                   >
                     <option value="all">Broadcast to All Nodes</option>
                     {agents.map((ag) => (
@@ -313,42 +325,25 @@ export const CommunicationsWorkspace: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
                     INTENT
                   </label>
                   <select
                     value={intent}
                     onChange={(e) => setIntent(e.target.value as CommsIntent)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                   >
-                    <option value="INSTRUCT">INSTRUCT (Directive requiring compliance)</option>
-                    <option value="ASK">ASK (Direct inquiry requiring response)</option>
-                    <option value="CONSULT">CONSULT (Advisory seeking input)</option>
-                    <option value="INFORM">INFORM (Status update or intelligence)</option>
+                    <option value="INSTRUCT">INSTRUCT (Directive / Mandate)</option>
+                    <option value="ASK">ASK (Direct Query)</option>
+                    <option value="CONSULT">CONSULT (Technical Advice)</option>
+                    <option value="INFORM">INFORM (Status Notification)</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                  OPERATIONAL SCOPE
-                </label>
-                <select
-                  value={scope}
-                  onChange={(e) => setScope(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
-                >
-                  {scopes.map((s) => (
-                    <option key={s.id} value={s.name}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                  SUBJECT
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
+                  SUBJECT LINE
                 </label>
                 <input
                   type="text"
@@ -356,37 +351,37 @@ export const CommunicationsWorkspace: React.FC = () => {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Single-line concise headline..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                  MESSAGE BODY
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
+                  STRUCTURED MESSAGE BODY
                 </label>
                 <textarea
                   rows={4}
                   required
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  placeholder="State the message details, required actions, references, or instructions..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  placeholder="Detail instructions, evidence requests, or situational context..."
+                  className="w-full bg-surface-2 border border-border rounded-lg p-2.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setIsComposing(false)}
-                  className="px-3 py-1.5 text-slate-400 hover:text-slate-100"
+                  className="px-3 py-1.5 text-text-muted hover:text-text hover:bg-surface-2 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-medium rounded-lg"
+                  className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-fg font-medium rounded-lg"
                 >
-                  Dispatch Message
+                  Dispatch COMMS
                 </button>
               </div>
             </form>

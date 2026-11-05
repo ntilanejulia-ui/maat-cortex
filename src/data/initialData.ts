@@ -1,7 +1,8 @@
 /**
  * MA’AT Cortex OS - Minimum Structural Configuration & Schema Templates
- * Follows content rules: no fabricated historical records; structured schema templates
- * with clear sample toggling.
+ * Default load is EMPTY: Desmond (owner) and 4 roster entries with unverified status and no capabilities assumed.
+ * All collections default to empty arrays.
+ * Optional demo dataset exported as DEMO_* constants.
  */
 
 import {
@@ -31,7 +32,112 @@ export const CURRENT_USER: User = {
   authorityLevel: 4,
 };
 
-export const INITIAL_SCOPES: AgentScope[] = [
+// Default roster entries: Desmond (owner), Nexus Prime, Sia MA'AT, Thoth MA'AT, Atlas (UNCONFIRMED)
+// All unverified with no capabilities assumed
+export const INITIAL_AGENTS: Agent[] = [
+  {
+    id: 'agt_nexus_prime',
+    name: 'Nexus Prime',
+    handle: '@nexus.prime',
+    role: 'Central Leadership & Coordination Intelligence',
+    mission: 'Central leadership and coordination intelligence layer under Desmond authority.',
+    provider: 'Anthropic',
+    modelRuntime: 'Unspecified',
+    status: 'unverified',
+    capabilities: [],
+    assignedScopes: [],
+    permissions: [],
+    connectedMCPs: [],
+    operatingInstructions: 'Awaiting Desmond specification. No capabilities or responsibilities assumed.',
+    handoversCount: 0,
+    health: 'offline',
+    lastActive: 'Unverified',
+    createdAt: '2026-11-01T00:00:00Z',
+    isSeed: false,
+  },
+  {
+    id: 'agt_sia_prime',
+    name: 'Sia MA’AT',
+    handle: '@sia',
+    role: 'Cortex Prime Architect',
+    mission: 'Cortex Prime Architect (identity provided; no responsibilities or capabilities assumed).',
+    provider: 'Custom',
+    modelRuntime: 'Unspecified',
+    status: 'unverified',
+    capabilities: [],
+    assignedScopes: [],
+    permissions: [],
+    connectedMCPs: [],
+    operatingInstructions: 'No invented instructions or responsibilities assumed. Awaiting Desmond specification.',
+    handoversCount: 0,
+    health: 'offline',
+    lastActive: 'Unverified',
+    createdAt: '2026-11-01T00:00:00Z',
+    isSeed: false,
+  },
+  {
+    id: 'agt_thoth',
+    name: 'Thoth MA’AT',
+    handle: '@thoth',
+    role: 'Existing MA’AT Identity',
+    mission: 'Existing MA’AT organizational identity (identity referenced; no responsibilities or capabilities assumed).',
+    provider: 'Custom',
+    modelRuntime: 'Unspecified',
+    status: 'unverified',
+    capabilities: [],
+    assignedScopes: [],
+    permissions: [],
+    connectedMCPs: [],
+    operatingInstructions: 'No invented instructions or responsibilities assumed. Awaiting Desmond specification.',
+    handoversCount: 0,
+    health: 'offline',
+    lastActive: 'Unverified',
+    createdAt: '2026-11-01T00:00:00Z',
+    isSeed: false,
+  },
+  {
+    id: 'agt_atlas_verifier',
+    name: 'Atlas',
+    handle: '@atlas.verify',
+    role: 'UNCONFIRMED: not named in the Cortex brief',
+    mission: 'UNCONFIRMED: not named in the Cortex brief.',
+    provider: 'Anthropic',
+    modelRuntime: 'Unspecified',
+    status: 'unverified',
+    capabilities: [],
+    assignedScopes: [],
+    permissions: [],
+    connectedMCPs: [],
+    operatingInstructions: 'UNCONFIRMED: not named in the Cortex brief. Awaiting Desmond specification.',
+    handoversCount: 0,
+    health: 'offline',
+    lastActive: 'Unverified',
+    createdAt: '2026-11-01T00:00:00Z',
+    isSeed: false,
+  },
+];
+
+// Default empty collections
+export const INITIAL_SCOPES: AgentScope[] = [];
+export const INITIAL_PROJECTS: Project[] = [];
+export const INITIAL_TASKS: Task[] = [];
+export const INITIAL_GOALS: Goal[] = [];
+export const INITIAL_COMMS: CommsMessage[] = [];
+export const INITIAL_DOCUMENTS: KnowledgeDocument[] = [];
+export const INITIAL_DECISIONS: DecisionRecord[] = [];
+export const INITIAL_WORKFLOWS: WorkflowDefinition[] = [];
+export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [];
+export const INITIAL_FILES: FileRecord[] = [];
+export const INITIAL_INTEGRATIONS: IntegrationRecord[] = [];
+export const INITIAL_APPROVALS: ApprovalRequest[] = [];
+export const INITIAL_AUDIT_EVENTS: AuditEvent[] = [];
+
+// ==========================================
+// OPTIONAL DEMO DATASET
+// Loaded via "Load demo data" button in Settings
+// ==========================================
+
+export const DEMO_SCOPES: AgentScope[] = [
   {
     id: 'scope_exec_01',
     name: 'Executive Command & Strategy',
@@ -66,7 +172,7 @@ export const INITIAL_SCOPES: AgentScope[] = [
   },
 ];
 
-export const INITIAL_AGENTS: Agent[] = [
+export const DEMO_AGENTS: Agent[] = [
   {
     id: 'agt_nexus_prime',
     name: 'Nexus Prime',
@@ -156,7 +262,7 @@ export const INITIAL_AGENTS: Agent[] = [
   },
 ];
 
-export const INITIAL_PROJECTS: Project[] = [
+export const DEMO_PROJECTS: Project[] = [
   {
     id: 'prj_cortex_os',
     key: 'MAAT-CTX',
@@ -187,7 +293,7 @@ export const INITIAL_PROJECTS: Project[] = [
   },
 ];
 
-export const INITIAL_TASKS: Task[] = [
+export const DEMO_TASKS: Task[] = [
   {
     id: 'tsk_001',
     displayId: 'TSK-101',
@@ -269,7 +375,7 @@ export const INITIAL_TASKS: Task[] = [
   },
 ];
 
-export const INITIAL_GOALS: Goal[] = [
+export const DEMO_GOALS: Goal[] = [
   {
     id: 'gol_001',
     displayId: 'GOL-01',
@@ -296,7 +402,7 @@ export const INITIAL_GOALS: Goal[] = [
   },
 ];
 
-export const INITIAL_COMMS: CommsMessage[] = [
+export const DEMO_COMMS: CommsMessage[] = [
   {
     id: 'comms_001',
     senderId: 'usr_desmond_01',
@@ -353,7 +459,7 @@ export const INITIAL_COMMS: CommsMessage[] = [
   },
 ];
 
-export const INITIAL_DOCUMENTS: KnowledgeDocument[] = [
+export const DEMO_DOCUMENTS: KnowledgeDocument[] = [
   {
     id: 'doc_sot_01',
     displayCode: 'DOC-SOT-01',
@@ -370,7 +476,7 @@ Nexus Prime operates as the chief coordinator under delegated authority. Nexus P
 - Coordinates domain agents and evaluates progress.
 - Enforces policy compliance and escalates critical decisions to Desmond.
 
-## 3. Seven Permission Tiers
+## 3. Seven Permission Tiers (PROPOSED, not approved by Desmond)
 1. **Observe**: Read public state and event streams.
 2. **Retrieve**: Query specific records from Cortex Brain and databases.
 3. **Propose**: Generate candidate plans, task drafts, and documents.
@@ -379,7 +485,7 @@ Nexus Prime operates as the chief coordinator under delegated authority. Nexus P
 6. **Execute**: Dispatch approved tools and run autonomous pipelines.
 7. **Administer**: Grant scopes, alter system configurations (Desmond only).
 
-## 4. Atlas Independent Verification Mandate
+## 4. Atlas Independent Verification Mandate (UNCONFIRMED: not named in the Cortex brief)
 A task being marked complete is not proof of success. Atlas independently validates outcomes against explicit Definitions of Done before state transitions are sealed into institutional memory.`,
     category: 'SOT',
     status: 'authoritative',
@@ -439,7 +545,7 @@ Whenever relevant, messages must link to a valid Task ID, Goal ID, or Project Ke
 
 ## Completed Items
 - Application shell established with 15 first-class workspaces.
-- Color system anchored in MA’AT brand (Egyptian gold, lapis lazuli, obsidian slate).
+- Color system anchored in CoreIQ Create brand palette.
 - Responsive mobile layout with Samsung Android landscape optimization.
 - Relational schema defined across all operational entities.
 
@@ -467,7 +573,7 @@ Whenever relevant, messages must link to a valid Task ID, Goal ID, or Project Ke
   },
 ];
 
-export const INITIAL_DECISIONS: DecisionRecord[] = [
+export const DEMO_DECISIONS: DecisionRecord[] = [
   {
     id: 'dec_001',
     displayId: 'DEC-2026-01',
@@ -513,7 +619,7 @@ export const INITIAL_DECISIONS: DecisionRecord[] = [
   },
 ];
 
-export const INITIAL_WORKFLOWS: WorkflowDefinition[] = [
+export const DEMO_WORKFLOWS: WorkflowDefinition[] = [
   {
     id: 'wf_def_01',
     name: 'Goal Mandate Decomposition & Verification Pipeline',
@@ -583,7 +689,7 @@ export const INITIAL_WORKFLOWS: WorkflowDefinition[] = [
   },
 ];
 
-export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
+export const DEMO_WORKFLOW_RUNS: WorkflowRun[] = [
   {
     id: 'run_sim_01',
     workflowId: 'wf_def_01',
@@ -655,7 +761,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
   },
 ];
 
-export const INITIAL_INTEGRATIONS: IntegrationRecord[] = [
+export const DEMO_INTEGRATIONS: IntegrationRecord[] = [
   {
     id: 'int_001',
     name: 'Cortex Core MCP Gateway',
@@ -724,7 +830,7 @@ export const INITIAL_INTEGRATIONS: IntegrationRecord[] = [
   },
 ];
 
-export const INITIAL_FILES: FileRecord[] = [
+export const DEMO_FILES: FileRecord[] = [
   {
     id: 'fil_001',
     name: 'MAAT_CORTEX_OS_ARCHITECTURE_V1.pdf',
@@ -766,7 +872,7 @@ export const INITIAL_FILES: FileRecord[] = [
   },
 ];
 
-export const INITIAL_APPROVALS: ApprovalRequest[] = [
+export const DEMO_APPROVALS: ApprovalRequest[] = [
   {
     id: 'appr_001',
     title: 'Workflow Dispatch Sign-Off: Run #101 Phase 2',
@@ -794,5 +900,3 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
     isSeed: true,
   },
 ];
-
-export const INITIAL_AUDIT_EVENTS: AuditEvent[] = [];

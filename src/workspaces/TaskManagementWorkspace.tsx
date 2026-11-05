@@ -114,41 +114,41 @@ export const TaskManagementWorkspace: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Execution Platform</span>
             <span aria-hidden="true">·</span>
             <span>Task Management & Queue (/Q)</span>
             <span aria-hidden="true">·</span>
-            <span className="text-amber-400 font-mono">SwarmHive Compatible</span>
+            <span className="text-primary font-mono">SwarmHive Compatible</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 mt-1 flex items-center gap-2">
-            <CheckSquare className="w-6 h-6 text-amber-400" />
+          <h1 className="text-2xl font-bold tracking-tight text-text mt-1 flex items-center gap-2">
+            <CheckSquare className="w-6 h-6 text-primary" />
             Task Management & Queue Board (/Q)
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
           {/* View Mode Toggle */}
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs">
+          <div className="flex items-center bg-surface-2 border border-border rounded-lg p-0.5 text-xs">
             <button
               onClick={() => setViewMode('kanban')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors ${
                 viewMode === 'kanban'
-                  ? 'bg-amber-500/20 text-amber-300 font-medium'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-primary/20 text-primary font-medium'
+                  : 'text-text-muted hover:text-text'
               }`}
             >
               <Kanban className="w-3.5 h-3.5" />
-              <span>Kanban</span>
+              <span>Board</span>
             </button>
             <button
               onClick={() => setViewMode('list')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors ${
                 viewMode === 'list'
-                  ? 'bg-amber-500/20 text-amber-300 font-medium'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-primary/20 text-primary font-medium'
+                  : 'text-text-muted hover:text-text'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -158,10 +158,10 @@ export const TaskManagementWorkspace: React.FC = () => {
 
           <button
             onClick={() => setIsCreating(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors min-h-[38px]"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors min-h-[38px]"
           >
             <Plus className="w-4 h-4" />
-            <span>Create Task (/Q)</span>
+            <span>Create Task</span>
           </button>
         </div>
       </div>
@@ -171,15 +171,15 @@ export const TaskManagementWorkspace: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap">
           {/* Priority filter */}
           <div className="flex items-center gap-1">
-            <span className="text-slate-500">Priority:</span>
+            <span className="text-text-muted">Priority:</span>
             {['all', 'critical', 'high', 'medium', 'low'].map((p) => (
               <button
                 key={p}
                 onClick={() => setPriorityFilter(p)}
                 className={`px-2 py-1 rounded capitalize transition-colors ${
                   priorityFilter === p
-                    ? 'bg-slate-800 text-amber-400 font-medium border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-surface-2 text-primary font-medium border border-border'
+                    : 'text-text-muted hover:text-text'
                 }`}
               >
                 {p}
@@ -188,16 +188,16 @@ export const TaskManagementWorkspace: React.FC = () => {
           </div>
 
           {/* Type filter */}
-          <div className="flex items-center gap-1 pl-2 border-l border-slate-800">
-            <span className="text-slate-500">Type:</span>
+          <div className="flex items-center gap-1 pl-2 border-l border-border">
+            <span className="text-text-muted">Type:</span>
             {['all', 'manual', 'agent', 'autonomous_step'].map((t) => (
               <button
                 key={t}
                 onClick={() => setTypeFilter(t)}
                 className={`px-2 py-1 rounded capitalize transition-colors ${
                   typeFilter === t
-                    ? 'bg-slate-800 text-amber-400 font-medium border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-surface-2 text-primary font-medium border border-border'
+                    : 'text-text-muted hover:text-text'
                 }`}
               >
                 {t.replace('_', ' ')}
@@ -207,31 +207,42 @@ export const TaskManagementWorkspace: React.FC = () => {
         </div>
 
         <div className="relative w-full sm:w-60">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search /Q items..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            className="w-full bg-surface-2 border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-text placeholder-text-muted focus:outline-none focus:border-primary"
           />
         </div>
       </div>
 
-      {/* Main View: Kanban vs List */}
-      {viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5 overflow-x-auto pb-4">
+      {/* Main View: Empty State vs Kanban vs List */}
+      {tasks.length === 0 ? (
+        <div className="p-8 rounded-xl bg-surface border border-border text-center text-xs text-text-muted space-y-3">
+          <p>No work items in task queue (/Q). Initialize a new task.</p>
+          <button
+            onClick={() => setIsCreating(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Create Task</span>
+          </button>
+        </div>
+      ) : viewMode === 'kanban' ? (
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-3 overflow-x-auto pb-4">
           {kanbanColumns.map((col) => {
             const colTasks = filteredTasks.filter((t) => t.status === col.id);
             return (
               <div
                 key={col.id}
-                className="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3 flex flex-col min-w-[240px]"
+                className="rounded-xl bg-surface/60 border border-border p-3 flex flex-col min-w-[210px]"
               >
                 {/* Column Header */}
-                <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-800 text-xs">
-                  <span className="font-semibold text-slate-200">{col.label}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
+                <div className="flex items-center justify-between pb-2 mb-3 border-b border-border text-xs">
+                  <span className="font-semibold text-text">{col.label}</span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-surface-2 text-text-muted">
                     {col.count}
                   </span>
                 </div>
@@ -239,16 +250,16 @@ export const TaskManagementWorkspace: React.FC = () => {
                 {/* Task Cards */}
                 <div className="space-y-2.5 flex-1">
                   {colTasks.length === 0 ? (
-                    <div className="py-8 text-center text-[11px] text-slate-600">
+                    <div className="py-8 text-center text-[11px] text-text-muted">
                       Empty column
                     </div>
                   ) : (
                     colTasks.map((task) => {
                       const priorityColor = {
-                        critical: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
-                        high: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-                        medium: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-                        low: 'text-slate-400 bg-slate-800 border-slate-700',
+                        critical: 'text-danger bg-danger/10 border-danger/20',
+                        high: 'text-warning bg-warning/10 border-warning/20',
+                        medium: 'text-brand-blue bg-brand-blue/10 border-brand-blue/20',
+                        low: 'text-text-muted bg-surface-2 border-border',
                       }[task.priority];
 
                       const assignee = task.assigneeAgentId
@@ -261,16 +272,16 @@ export const TaskManagementWorkspace: React.FC = () => {
                         <div
                           key={task.id}
                           onClick={() => setSelectedTask(task)}
-                          className="p-3 rounded-lg bg-slate-950/80 border border-slate-800/80 hover:border-slate-700 cursor-pointer transition-all space-y-2"
+                          className="p-3 rounded-lg bg-surface border border-border hover:border-primary/40 cursor-pointer transition-all space-y-2"
                         >
                           <div className="flex items-center justify-between text-[11px]">
                             <div className="flex items-center gap-1.5">
                               {task.isSeed && (
-                                <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
                                   SAMPLE
                                 </span>
                               )}
-                              <span className="font-mono text-amber-400 font-medium">
+                              <span className="font-mono text-primary font-medium">
                                 {task.displayId}
                               </span>
                             </div>
@@ -279,23 +290,23 @@ export const TaskManagementWorkspace: React.FC = () => {
                             </span>
                           </div>
 
-                          <h3 className="text-xs font-semibold text-slate-100 leading-snug">
+                          <h3 className="text-xs font-semibold text-text leading-snug">
                             {task.title}
                           </h3>
 
                           {task.blockerNote && (
-                            <div className="p-1.5 rounded bg-rose-500/10 border border-rose-500/20 text-[10px] text-rose-300 flex items-start gap-1">
-                              <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0 mt-0.5" />
+                            <div className="p-1.5 rounded bg-danger/10 border border-danger/20 text-[10px] text-danger flex items-start gap-1">
+                              <AlertTriangle className="w-3 h-3 text-danger shrink-0 mt-0.5" />
                               <span className="truncate">{task.blockerNote}</span>
                             </div>
                           )}
 
-                          <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-slate-400">
+                          <div className="pt-2 border-t border-border flex items-center justify-between text-[10px] text-text-muted">
                             <span className="truncate flex items-center gap-1">
-                              {task.type === 'agent' ? <Bot className="w-3 h-3 text-cyan-400" /> : <UserCheck className="w-3 h-3 text-amber-400" />}
+                              {task.type === 'agent' ? <Bot className="w-3 h-3 text-primary" /> : <UserCheck className="w-3 h-3 text-primary" />}
                               <span>{assignee}</span>
                             </span>
-                            <span className="font-mono text-slate-500">{task.type}</span>
+                            <span className="font-mono text-text-muted">{task.type}</span>
                           </div>
                         </div>
                       );
@@ -308,9 +319,9 @@ export const TaskManagementWorkspace: React.FC = () => {
         </div>
       ) : (
         /* List View */
-        <div className="rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+        <div className="rounded-xl bg-surface border border-border overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 font-mono text-[11px]">
+            <thead className="bg-surface-2 border-b border-border text-text-muted font-mono text-[11px]">
               <tr>
                 <th className="py-2.5 px-4">ID</th>
                 <th className="py-2.5 px-4">Title</th>
@@ -321,47 +332,52 @@ export const TaskManagementWorkspace: React.FC = () => {
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-border">
               {filteredTasks.map((task) => (
                 <tr
                   key={task.id}
                   onClick={() => setSelectedTask(task)}
-                  className="hover:bg-slate-800/40 cursor-pointer transition-colors"
+                  className="hover:bg-surface-2/40 cursor-pointer transition-colors"
                 >
-                  <td className="py-3 px-4 font-mono text-amber-400 font-medium">
+                  <td className="py-3 px-4 font-mono text-primary font-semibold">
                     <div className="flex items-center gap-1.5">
                       {task.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="text-[9px] font-mono font-semibold uppercase px-1 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
                           SAMPLE
                         </span>
                       )}
                       <span>{task.displayId}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-slate-200 font-medium max-w-xs truncate">
+                  <td className="py-3 px-4 text-text font-medium">
                     {task.title}
+                    {task.blockerNote && (
+                      <span className="block text-[10px] text-danger mt-0.5">
+                        [Blocked: {task.blockerNote}]
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-4 font-mono uppercase text-[10px]">
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                    <span className="px-2 py-0.5 rounded bg-surface-2 border border-border text-text-muted">
                       {task.status.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="py-3 px-4 font-mono uppercase text-[10px] text-amber-400">
+                  <td className="py-3 px-4 font-mono uppercase text-[10px] text-text-muted">
                     {task.priority}
                   </td>
-                  <td className="py-3 px-4 text-slate-300">
-                    {task.assigneeAgentId
-                      ? agents.find((a) => a.id === task.assigneeAgentId)?.name
-                      : 'Desmond'}
+                  <td className="py-3 px-4 text-text-muted">
+                    {task.assigneeAgentId ? 'Nexus Prime' : 'Desmond'}
                   </td>
-                  <td className="py-3 px-4 text-slate-400 capitalize">{task.type}</td>
+                  <td className="py-3 px-4 font-mono text-[11px] text-text-muted capitalize">
+                    {task.type.replace('_', ' ')}
+                  </td>
                   <td className="py-3 px-4 text-right">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedTask(task);
                       }}
-                      className="text-amber-400 hover:text-amber-300 font-medium"
+                      className="text-primary hover:underline text-xs"
                     >
                       Manage
                     </button>
@@ -373,23 +389,23 @@ export const TaskManagementWorkspace: React.FC = () => {
         </div>
       )}
 
-      {/* Task Creation Modal */}
+      {/* Create Task Modal */}
       {isCreating && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-                <CheckSquare className="w-4 h-4 text-amber-400" />
-                Dispatch Work to Task Queue (/Q)
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-surface border border-border rounded-xl shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                <CheckSquare className="w-4 h-4 text-primary" />
+                Create New Work Queue Task (/Q)
               </h2>
-              <button onClick={() => setIsCreating(false)} className="text-slate-400 hover:text-slate-100">
+              <button onClick={() => setIsCreating(false)} className="text-text-muted hover:text-text">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateTask} className="space-y-3">
+            <form onSubmit={handleCreateTask} className="space-y-3 text-xs">
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
                   TASK TITLE
                 </label>
                 <input
@@ -397,13 +413,13 @@ export const TaskManagementWorkspace: React.FC = () => {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Audit MCP server scopes and verify tool whitelist"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  placeholder="e.g. Implement schema validation for remote tool caller"
+                  className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
                   DESCRIPTION & DEFINITION OF DONE
                 </label>
                 <textarea
@@ -411,20 +427,20 @@ export const TaskManagementWorkspace: React.FC = () => {
                   required
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Detailed criteria, required evidence, or specific invariants to test..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  placeholder="Explicit execution details, verifiable outcomes, and test criteria..."
+                  className="w-full bg-surface-2 border border-border rounded-lg p-2.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
                     PRIORITY
                   </label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                   >
                     <option value="critical">Critical</option>
                     <option value="high">High</option>
@@ -434,31 +450,31 @@ export const TaskManagementWorkspace: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    WORKLOAD TYPE
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    EXECUTION TYPE
                   </label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value as TaskType)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                   >
-                    <option value="agent">Agent Workload</option>
-                    <option value="manual">Manual (Desmond / Human)</option>
+                    <option value="agent">Agent Handover</option>
+                    <option value="manual">Human Direct (Desmond)</option>
                     <option value="autonomous_step">Autonomous Step</option>
-                    <option value="system">System Invariant</option>
+                    <option value="system">System Routine</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
                     ASSIGNEE AGENT
                   </label>
                   <select
                     value={assigneeAgentId}
                     onChange={(e) => setAssigneeAgentId(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg px-2.5 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                   >
                     {agents.map((ag) => (
                       <option key={ag.id} value={ag.id}>
@@ -469,13 +485,13 @@ export const TaskManagementWorkspace: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
                     LINKED PROJECT
                   </label>
                   <select
                     value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg px-2.5 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                   >
                     <option value="">None (Independent /Q)</option>
                     {projects.map((p) => (
@@ -493,24 +509,24 @@ export const TaskManagementWorkspace: React.FC = () => {
                   id="approvals"
                   checked={approvalsRequired}
                   onChange={(e) => setApprovalsRequired(e.target.checked)}
-                  className="rounded border-slate-700 text-amber-400 focus:ring-amber-400"
+                  className="rounded border-border text-primary focus:ring-primary"
                 />
-                <label htmlFor="approvals" className="text-slate-300">
+                <label htmlFor="approvals" className="text-text-muted">
                   Require human commander sign-off at completion gate
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setIsCreating(false)}
-                  className="px-3 py-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg"
+                  className="px-3 py-1.5 text-text-muted hover:text-text hover:bg-surface-2 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-medium rounded-lg"
+                  className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-fg font-medium rounded-lg"
                 >
                   Queue Task
                 </button>
@@ -522,38 +538,38 @@ export const TaskManagementWorkspace: React.FC = () => {
 
       {/* Task Detail & Blocker Triage Drawer */}
       {selectedTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto text-xs">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-surface border border-border rounded-xl shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto text-xs">
+            <div className="flex items-start justify-between pb-3 border-b border-border">
               <div>
                 <div className="flex items-center gap-2">
                   {selectedTask.isSeed && (
-                    <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
                       SAMPLE
                     </span>
                   )}
-                  <span className="font-mono text-amber-400 font-bold">{selectedTask.displayId}</span>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                  <span className="font-mono text-primary font-bold">{selectedTask.displayId}</span>
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-surface-2 text-text-muted">
                     {selectedTask.status}
                   </span>
                 </div>
-                <h2 className="text-sm font-bold text-slate-100 mt-1">{selectedTask.title}</h2>
+                <h2 className="text-sm font-bold text-text mt-1">{selectedTask.title}</h2>
               </div>
-              <button onClick={() => setSelectedTask(null)} className="text-slate-400 hover:text-slate-100">
+              <button onClick={() => setSelectedTask(null)} className="text-text-muted hover:text-text">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <span className="text-[11px] font-mono text-slate-400 block mb-0.5">DESCRIPTION</span>
-                <p className="text-slate-300 leading-relaxed">{selectedTask.description}</p>
+                <span className="text-[11px] font-mono text-text-muted block mb-0.5">DESCRIPTION</span>
+                <p className="text-text leading-relaxed">{selectedTask.description}</p>
               </div>
 
               {selectedTask.evidence && (
                 <div>
-                  <span className="text-[11px] font-mono text-slate-400 block mb-0.5">PRODUCED EVIDENCE</span>
-                  <div className="p-2.5 rounded bg-slate-950 border border-slate-800 font-mono text-[11px] text-emerald-400">
+                  <span className="text-[11px] font-mono text-text-muted block mb-0.5">PRODUCED EVIDENCE</span>
+                  <div className="p-2.5 rounded bg-surface-2 border border-border font-mono text-[11px] text-success">
                     {selectedTask.evidence}
                   </div>
                 </div>
@@ -561,7 +577,7 @@ export const TaskManagementWorkspace: React.FC = () => {
 
               {/* Status Transition Buttons */}
               <div>
-                <span className="text-[11px] font-mono text-slate-400 block mb-1">TRANSITION STATUS</span>
+                <span className="text-[11px] font-mono text-text-muted block mb-1">TRANSITION STATUS</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {(['pending', 'queued', 'in_progress', 'review', 'completed'] as TaskStatus[]).map((st) => (
                     <button
@@ -572,8 +588,8 @@ export const TaskManagementWorkspace: React.FC = () => {
                       }}
                       className={`px-2.5 py-1 rounded text-xs capitalize transition-colors ${
                         selectedTask.status === st
-                          ? 'bg-amber-400 text-slate-900 font-medium'
-                          : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                          ? 'bg-primary text-primary-fg font-medium'
+                          : 'bg-surface-2 text-text border border-border hover:bg-surface'
                       }`}
                     >
                       {st.replace('_', ' ')}
@@ -583,20 +599,20 @@ export const TaskManagementWorkspace: React.FC = () => {
               </div>
 
               {/* Blocker Triage Box */}
-              <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
-                <span className="text-[11px] font-mono text-rose-400 font-semibold block">
+              <div className="p-3 rounded-lg bg-surface-2 border border-border space-y-2">
+                <span className="text-[11px] font-mono text-danger font-semibold block">
                   BLOCKER MANAGEMENT
                 </span>
                 {selectedTask.status === 'blocked' ? (
                   <div className="space-y-2">
-                    <p className="text-xs text-rose-300">
+                    <p className="text-xs text-danger">
                       Blocked Category: <strong>{selectedTask.blockerCategory}</strong>
                       <br />
                       Reason: {selectedTask.blockerNote}
                     </p>
                     <button
                       onClick={() => handleClearBlocker(selectedTask.id)}
-                      className="px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded font-medium hover:bg-emerald-500/30"
+                      className="px-3 py-1 bg-success/20 text-success border border-success/30 rounded font-medium hover:bg-success/30"
                     >
                       Resolve & Unblock Task
                     </button>
@@ -607,7 +623,7 @@ export const TaskManagementWorkspace: React.FC = () => {
                       <select
                         value={blockerCategory || 'technical'}
                         onChange={(e) => setBlockerCategory(e.target.value as BlockerCategory)}
-                        className="bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-slate-200"
+                        className="bg-surface border border-border rounded p-1.5 text-xs text-text"
                       >
                         <option value="dependency">Dependency</option>
                         <option value="permission">Permission Gate</option>
@@ -620,13 +636,12 @@ export const TaskManagementWorkspace: React.FC = () => {
                         value={blockerNote}
                         onChange={(e) => setBlockerNote(e.target.value)}
                         placeholder="State blocker note..."
-                        className="bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-slate-200"
-                      >
-                      </input>
+                        className="bg-surface border border-border rounded p-1.5 text-xs text-text"
+                      />
                     </div>
                     <button
                       onClick={() => handleApplyBlocker(selectedTask.id)}
-                      className="px-3 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded font-medium hover:bg-rose-500/30"
+                      className="px-3 py-1 bg-danger/20 text-danger border border-danger/30 rounded font-medium hover:bg-danger/30"
                     >
                       Mark as Blocked
                     </button>
@@ -635,19 +650,19 @@ export const TaskManagementWorkspace: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
+            <div className="pt-3 border-t border-border flex items-center justify-between">
               <button
                 onClick={() => {
                   deleteTask(selectedTask.id);
                   setSelectedTask(null);
                 }}
-                className="text-rose-400 hover:text-rose-300"
+                className="text-danger hover:underline"
               >
                 Delete Task
               </button>
               <button
                 onClick={() => setSelectedTask(null)}
-                className="px-3 py-1.5 bg-slate-800 text-slate-200 rounded-lg hover:bg-slate-700"
+                className="px-3 py-1.5 bg-surface-2 text-text rounded-lg hover:bg-surface border border-border"
               >
                 Close
               </button>

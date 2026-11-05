@@ -141,8 +141,21 @@ export const CortexBrainWorkspace: React.FC = () => {
     }
   };
 
-  const handleExportDoc = (doc: KnowledgeDocument) => {
-    const blob = new Blob([doc.content], { type: 'text/markdown;charset=utf-8;' });
+  const handleExportMarkdown = (doc: KnowledgeDocument) => {
+    const header = `---
+title: ${doc.title}
+code: ${doc.displayCode}
+category: ${doc.category}
+version: ${doc.version}
+source: ${doc.source}
+author: ${doc.ownerId}
+updatedAt: ${doc.updatedAt}
+tags: [${doc.tags.join(', ')}]
+---
+
+`;
+    const fullContent = header + doc.content;
+    const blob = new Blob([fullContent], { type: 'text/markdown;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -154,39 +167,33 @@ export const CortexBrainWorkspace: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Institutional Memory</span>
             <span aria-hidden="true">·</span>
             <span>Cortex Brain Vault</span>
             <span aria-hidden="true">·</span>
-            <span className="text-amber-400 font-mono">Authoritative SOT & Protocols</span>
+            <span className="text-primary font-mono">Sources of Truth & Protocols</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 mt-1 flex items-center gap-2">
-            <BrainCircuit className="w-6 h-6 text-amber-400" />
-            Cortex Brain Knowledge Vault
+          <h1 className="text-2xl font-bold tracking-tight text-text mt-1 flex items-center gap-2">
+            <BrainCircuit className="w-6 h-6 text-primary" />
+            Cortex Brain & Knowledge Vault
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-lg">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Semantic Vector Engine: Ready</span>
-          </div>
-          <button
-            onClick={handleStartCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors min-h-[38px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Author New Record</span>
-          </button>
-        </div>
+        <button
+          onClick={handleStartCreate}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors min-h-[38px]"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Brain Document</span>
+        </button>
       </div>
 
-      {/* Category Pills & Search Toolbar */}
+      {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Category Tabs */}
+        {/* Categories Pills */}
         <div className="flex items-center gap-1 overflow-x-auto pb-1 text-xs">
           {categories.map((cat) => (
             <button
@@ -194,12 +201,12 @@ export const CortexBrainWorkspace: React.FC = () => {
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                 selectedCategory === cat.id
-                  ? 'bg-amber-500/15 text-amber-300 font-semibold border border-amber-500/30'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900 border border-transparent'
+                  ? 'bg-primary/15 text-primary font-semibold border border-primary/30'
+                  : 'text-text-muted hover:text-text hover:bg-surface-2 border border-transparent'
               }`}
             >
               <span>{cat.label}</span>
-              <span className="text-[10px] font-mono text-slate-500">
+              <span className="text-[10px] font-mono text-text-muted/80">
                 ({cat.count})
               </span>
             </button>
@@ -208,13 +215,13 @@ export const CortexBrainWorkspace: React.FC = () => {
 
         {/* Search */}
         <div className="relative w-full md:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search titles, tags, SOT codes..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            className="w-full bg-surface-2 border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-text placeholder-text-muted focus:outline-none focus:border-primary"
           />
         </div>
       </div>
@@ -224,12 +231,12 @@ export const CortexBrainWorkspace: React.FC = () => {
         {/* Document List (4 cols) */}
         <div className="lg:col-span-4 space-y-2">
           {filteredDocs.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 space-y-3">
-              <FileText className="w-8 h-8 text-slate-600 mx-auto" />
-              <p>No knowledge documents found matching the filter.</p>
+            <div className="p-8 text-center rounded-xl bg-surface border border-border text-xs text-text-muted space-y-3">
+              <FileText className="w-8 h-8 text-text-muted mx-auto" />
+              <p>No knowledge documents cataloged. Establish your first Source of Truth or protocol.</p>
               <button
                 onClick={handleStartCreate}
-                className="px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 rounded-md"
+                className="px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-md"
               >
                 Create First SOT
               </button>
@@ -247,38 +254,45 @@ export const CortexBrainWorkspace: React.FC = () => {
                   }}
                   className={`p-3.5 rounded-xl text-left cursor-pointer transition-all border ${
                     isSelected
-                      ? 'bg-slate-900 text-slate-100 border-amber-500/40 shadow-sm'
-                      : 'bg-slate-950/60 text-slate-300 border-slate-800/80 hover:bg-slate-900/60'
+                      ? 'bg-surface text-text border-primary/40 shadow-sm'
+                      : 'bg-surface/60 text-text-muted border-border hover:bg-surface'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                  <div className="flex items-center justify-between text-[11px] text-text-muted mb-1">
                     <div className="flex items-center gap-1.5">
                       {doc.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
                           SAMPLE
                         </span>
                       )}
-                      <span className="font-mono text-amber-400 font-medium">
+                      <span className="font-mono text-primary font-medium">
                         {doc.displayCode}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-300">
+                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-2 text-text-muted">
                       {doc.category}
                     </span>
                   </div>
 
-                  <h3 className="text-xs font-semibold text-slate-100 leading-snug">
+                  <h3 className="text-xs font-semibold text-text leading-snug">
                     {doc.title}
                   </h3>
 
-                  <p className="text-[11px] text-slate-400 mt-1 line-clamp-2">
+                  <p className="text-[11px] text-text-muted mt-1 line-clamp-2">
                     {doc.summary}
                   </p>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 mt-2.5 pt-2 border-t border-slate-800/60">
-                    <span className="font-mono">v{doc.version} · {doc.status}</span>
-                    <span className="truncate max-w-[120px]">
-                      {doc.tags.slice(0, 2).join(', ')}
+                  <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+                    {doc.tags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag}
+                        className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-surface-2 text-text-muted"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                    <span className="text-[9px] font-mono text-text-muted/80 ml-auto">
+                      v{doc.version}
                     </span>
                   </div>
                 </div>
@@ -291,78 +305,89 @@ export const CortexBrainWorkspace: React.FC = () => {
         <div className="lg:col-span-8">
           {isCreatingDoc || isEditingDoc ? (
             /* Document Editor Form */
-            <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Edit3 className="w-4 h-4 text-amber-400" />
-                  <h2 className="text-sm font-semibold text-slate-100">
-                    {isEditingDoc ? `Edit Document [${activeDoc?.displayCode}]` : 'Author New Cortex Knowledge Record'}
-                  </h2>
-                </div>
+            <div className="p-6 rounded-xl bg-surface border border-border space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                  <Edit3 className="w-4 h-4 text-primary" />
+                  {isEditingDoc ? `Edit Document Revision: ${activeDoc?.displayCode}` : 'Ingest New Brain Document'}
+                </h2>
                 <button
                   onClick={() => {
                     setIsCreatingDoc(false);
                     setIsEditingDoc(false);
                   }}
-                  className="p-1 text-slate-400 hover:text-slate-100"
+                  className="text-text-muted hover:text-text"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleSaveDocument} className="space-y-3 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      TITLE
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formTitle}
-                      onChange={(e) => setFormTitle(e.target.value)}
-                      placeholder="e.g. Protocol: High-Risk Autonomous Dispatch"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    DOCUMENT TITLE
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formTitle}
+                    onChange={(e) => setFormTitle(e.target.value)}
+                    placeholder="e.g. SOT: Autonomous Goal Decomposition & Atlas Verification Mandate"
+                    className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+                  />
+                </div>
 
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    <label className="block text-[11px] font-mono text-text-muted mb-1">
                       CATEGORY
                     </label>
                     <select
                       value={formCategory}
                       onChange={(e) => setFormCategory(e.target.value as KnowledgeCategory)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                      className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                     >
                       <option value="SOT">Source of Truth (SOT)</option>
                       <option value="Protocol">Protocol</option>
                       <option value="Handover">Handover</option>
                       <option value="Prompt">Node Prompt</option>
-                      <option value="Brief">Brief / Update</option>
+                      <option value="Brief">Brief</option>
                       <option value="Research">Research</option>
                       <option value="LessonsLearned">Lessons Learned</option>
                     </select>
                   </div>
+
+                  <div>
+                    <label className="block text-[11px] font-mono text-text-muted mb-1">
+                      AUTHORITATIVE SOURCE
+                    </label>
+                    <input
+                      type="text"
+                      value={formSource}
+                      onChange={(e) => setFormSource(e.target.value)}
+                      placeholder="e.g. Desmond Executive Directive"
+                      className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    SUMMARY / ABSTRACT
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    EXECUTIVE SUMMARY (1-2 sentences)
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     required
                     value={formSummary}
                     onChange={(e) => setFormSummary(e.target.value)}
-                    placeholder="Short summary for search indexing and contextual retrieval..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    placeholder="Concise overview of what this document specifies..."
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-primary"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    <label className="block text-[11px] font-mono text-text-muted mb-1">
                       TAGS (comma-separated)
                     </label>
                     <input
@@ -370,18 +395,18 @@ export const CortexBrainWorkspace: React.FC = () => {
                       value={formTags}
                       onChange={(e) => setFormTags(e.target.value)}
                       placeholder="Governance, MCP, Protocol"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                      className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    <label className="block text-[11px] font-mono text-text-muted mb-1">
                       LINK PROJECT
                     </label>
                     <select
                       value={formLinkedProject}
                       onChange={(e) => setFormLinkedProject(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                      className="w-full bg-surface-2 border border-border rounded-lg px-2.5 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                     >
                       <option value="">None</option>
                       {projects.map((p) => (
@@ -393,13 +418,13 @@ export const CortexBrainWorkspace: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                    <label className="block text-[11px] font-mono text-text-muted mb-1">
                       LINK AGENT
                     </label>
                     <select
                       value={formLinkedAgent}
                       onChange={(e) => setFormLinkedAgent(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                      className="w-full bg-surface-2 border border-border rounded-lg px-2.5 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                     >
                       <option value="">None</option>
                       {agents.map((a) => (
@@ -412,7 +437,7 @@ export const CortexBrainWorkspace: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
                     DOCUMENT BODY (Markdown supported)
                   </label>
                   <textarea
@@ -421,24 +446,24 @@ export const CortexBrainWorkspace: React.FC = () => {
                     value={formContent}
                     onChange={(e) => setFormContent(e.target.value)}
                     placeholder="# Heading&#10;&#10;Specify authoritative doctrine, instructions, findings..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-3 text-xs text-text font-mono focus:outline-none focus:border-primary"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                   <button
                     type="button"
                     onClick={() => {
                       setIsCreatingDoc(false);
                       setIsEditingDoc(false);
                     }}
-                    className="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800"
+                    className="px-3 py-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-2"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-slate-900 bg-amber-400 hover:bg-amber-300 font-medium transition-colors"
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-primary-fg bg-primary hover:bg-primary/90 font-medium transition-colors"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>{isEditingDoc ? 'Save Revision' : 'Ingest to Brain'}</span>
@@ -448,91 +473,111 @@ export const CortexBrainWorkspace: React.FC = () => {
             </div>
           ) : activeDoc ? (
             /* Document Reader View */
-            <div className="p-6 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-5">
-              {/* Document Header & Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-800">
-                <div>
-                  <div className="flex items-center gap-2 text-xs text-slate-400 mb-1">
-                    <span className="font-mono text-amber-400 font-medium">
-                      {activeDoc.displayCode}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>Category: {activeDoc.category}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Revision: v{activeDoc.version}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-emerald-400 uppercase font-mono text-[10px]">
-                      {activeDoc.status}
-                    </span>
+            <div className="p-6 rounded-xl bg-surface border border-border space-y-6">
+              {/* Document Header */}
+              <div className="pb-4 border-b border-border">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs mb-1.5 flex-wrap">
+                      {activeDoc.isSeed && (
+                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
+                          SAMPLE
+                        </span>
+                      )}
+                      <span className="font-mono text-primary font-bold">{activeDoc.displayCode}</span>
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-surface-2 text-text-muted">
+                        {activeDoc.category}
+                      </span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-success/10 text-success border border-success/20">
+                        {activeDoc.status}
+                      </span>
+                      <span className="text-[10px] font-mono text-text-muted">
+                        v{activeDoc.version}
+                      </span>
+                    </div>
+
+                    <h2 className="text-xl font-bold text-text">
+                      {activeDoc.title}
+                    </h2>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-100">
-                    {activeDoc.title}
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {activeDoc.summary}
-                  </p>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleStartEdit(activeDoc)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-text bg-surface-2 hover:bg-surface border border-border rounded-lg transition-colors"
+                    >
+                      <Edit3 className="w-3.5 h-3.5 text-primary" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      onClick={() => handleExportMarkdown(activeDoc)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-text bg-surface-2 hover:bg-surface border border-border rounded-lg transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 text-primary" />
+                      <span>Export MD</span>
+                    </button>
+                    <button
+                      onClick={() => archiveDocument(activeDoc.id)}
+                      className="p-1 text-text-muted hover:text-danger rounded"
+                      title="Archive document"
+                    >
+                      <Archive className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => handleStartEdit(activeDoc)}
-                    className="p-2 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition-colors"
-                    title="Edit Document"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleExportDoc(activeDoc)}
-                    className="p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors"
-                    title="Export Markdown"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => archiveDocument(activeDoc.id)}
-                    className="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors"
-                    title="Archive Record"
-                  >
-                    <Archive className="w-4 h-4" />
-                  </button>
+                <p className="text-xs text-text-muted mt-2 leading-relaxed">
+                  {activeDoc.summary}
+                </p>
+
+                {/* Metadata details strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 mt-3 border-t border-border text-[11px] font-mono text-text-muted">
+                  <div>
+                    <span className="text-[10px] text-text-muted/80 block">SOURCE</span>
+                    <span className="text-text truncate">{activeDoc.source}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-text-muted/80 block">OWNER / CURATOR</span>
+                    <span className="text-text">{activeDoc.ownerId === 'usr_desmond_01' ? 'Desmond' : 'Nexus Prime'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-text-muted/80 block">UPDATED</span>
+                    <span>{new Date(activeDoc.updatedAt).toLocaleDateString()}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-text-muted/80 block">TAGS</span>
+                    <span className="text-primary truncate">{activeDoc.tags.join(', ')}</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Tags & Metadata Strip */}
-              <div className="flex items-center gap-4 text-xs text-slate-400 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Tags:</span>
-                  <span className="text-slate-200">
-                    {activeDoc.tags.join(' · ')}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Updated: {new Date(activeDoc.updatedAt).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Source: {activeDoc.source}</span>
-                </div>
-              </div>
-
-              {/* Rendered Document Body */}
-              <div className="p-4 rounded-lg bg-slate-950/70 border border-slate-800/80 font-mono text-xs text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
+              {/* Document Markdown Body */}
+              <div className="p-5 rounded-lg bg-surface-2/60 border border-border text-xs leading-relaxed text-text font-sans whitespace-pre-wrap">
                 {activeDoc.content}
               </div>
 
-              {/* Context Links */}
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
-                <span>Relational Cross-References: Connected to Knowledge Graph</span>
-                <span className="font-mono text-[10px] text-amber-400/80">
-                  HASH: #v{activeDoc.version}_{activeDoc.displayCode}
-                </span>
-              </div>
+              {/* Relational Links */}
+              {(activeDoc.linkedProjectIds.length > 0 || activeDoc.linkedAgentIds.length > 0 || activeDoc.linkedGoalIds.length > 0) && (
+                <div className="p-3.5 rounded-lg bg-surface-2 border border-border text-xs flex items-center gap-3 text-text-muted">
+                  <span className="font-mono text-[10px] text-primary flex items-center gap-1">
+                    <Link2 className="w-3.5 h-3.5" /> RELATIONAL LINKS:
+                  </span>
+                  {activeDoc.linkedProjectIds.map((pId) => (
+                    <span key={pId} className="font-mono text-[11px]">
+                      Project: {projects.find((p) => p.id === pId)?.key || pId}
+                    </span>
+                  ))}
+                  {activeDoc.linkedAgentIds.map((aId) => (
+                    <span key={aId} className="font-mono text-[11px]">
+                      Agent: {agents.find((a) => a.id === aId)?.name || aId}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
-            <div className="p-12 text-center rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
-              Select a document from the vault or author a new Source of Truth.
+            <div className="p-12 text-center rounded-xl bg-surface border border-border text-xs text-text-muted">
+              Select a document to read, or create a new Source of Truth.
             </div>
           )}
         </div>

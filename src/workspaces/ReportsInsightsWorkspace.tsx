@@ -10,6 +10,7 @@ import {
   Bot,
   Scale,
   ShieldCheck,
+  CheckCircle2,
 } from 'lucide-react';
 
 export const ReportsInsightsWorkspace: React.FC = () => {
@@ -21,6 +22,7 @@ export const ReportsInsightsWorkspace: React.FC = () => {
     agents,
     auditEvents,
     projects,
+    setActiveWorkspace,
   } = useCortex();
 
   const [timePeriod, setTimePeriod] = useState<'24h' | '7d' | 'all'>('all');
@@ -95,89 +97,108 @@ ${Object.entries(docsByCategory).map(([cat, count]) => `  - ${cat}: ${count}`).j
   return (
     <div className="space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Intelligence & Audit</span>
             <span aria-hidden="true">·</span>
             <span>Reports & Operational Insights</span>
             <span aria-hidden="true">·</span>
-            <span className="text-amber-400 font-mono">Grounded Real Records Only</span>
+            <span className="text-primary font-mono">Grounded Real Records Only</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 mt-1 flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-amber-400" />
+          <h1 className="text-2xl font-bold tracking-tight text-text mt-1 flex items-center gap-2">
+            <BarChart3 className="w-6 h-6 text-primary" />
             Executive Reports & Intelligence Insights
           </h1>
         </div>
 
         <button
           onClick={handleExportReport}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors min-h-[38px]"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors min-h-[38px]"
         >
           <Download className="w-4 h-4" />
           <span>Export Markdown Report</span>
         </button>
       </div>
 
+      {/* Audit System Status Notice */}
+      <div className="p-3 rounded-lg bg-surface-2 border border-border flex items-center justify-between text-xs text-text-muted">
+        <span className="font-mono text-text">Audit System Status:</span>
+        <span className="text-primary font-mono font-medium">Tamper-evident audit trail: PLANNED.</span>
+      </div>
+
+      {/* Empty State Banner if no records exist */}
+      {totalTasks === 0 && totalGoals === 0 && documents.length === 0 && (
+        <div className="p-4 rounded-xl bg-surface border border-border text-center text-xs text-text-muted flex items-center justify-between">
+          <span>No operational records currently stored. Generate tasks or goals to view computed metrics.</span>
+          <button
+            onClick={() => setActiveWorkspace('tasks')}
+            className="px-3 py-1 bg-primary/10 text-primary border border-primary/30 rounded-lg font-medium hover:bg-primary/20"
+          >
+            Create Task (/Q)
+          </button>
+        </div>
+      )}
+
       {/* Real Metric Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-          <span className="text-xs text-slate-400 block mb-1">Queue Completion</span>
-          <div className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-            {completedTasks} <span className="text-xs text-slate-400 font-sans font-normal">/ {totalTasks} tasks</span>
+        <div className="p-4 rounded-xl bg-surface border border-border">
+          <span className="text-xs text-text-muted block mb-1">Queue Completion</span>
+          <div className="text-2xl font-bold font-mono tabular-nums text-text">
+            {completedTasks} <span className="text-xs text-text-muted font-sans font-normal">/ {totalTasks} tasks</span>
           </div>
-          <div className="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div className="w-full h-1.5 bg-surface-2 rounded-full mt-2 overflow-hidden">
             <div
-              className="h-full bg-emerald-400 rounded-full"
+              className="h-full bg-success rounded-full"
               style={{ width: `${totalTasks ? (completedTasks / totalTasks) * 100 : 0}%` }}
             />
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-          <span className="text-xs text-slate-400 block mb-1">Atlas Verification Rate</span>
-          <div className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-            {verifiedGoals} <span className="text-xs text-slate-400 font-sans font-normal">/ {totalGoals} goals</span>
+        <div className="p-4 rounded-xl bg-surface border border-border">
+          <span className="text-xs text-text-muted block mb-1">Atlas Verification Rate</span>
+          <div className="text-2xl font-bold font-mono tabular-nums text-text">
+            {verifiedGoals} <span className="text-xs text-text-muted font-sans font-normal">/ {totalGoals} goals</span>
           </div>
-          <div className="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div className="w-full h-1.5 bg-surface-2 rounded-full mt-2 overflow-hidden">
             <div
-              className="h-full bg-amber-400 rounded-full"
+              className="h-full bg-warning rounded-full"
               style={{ width: `${totalGoals ? (verifiedGoals / totalGoals) * 100 : 0}%` }}
             />
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-          <span className="text-xs text-slate-400 block mb-1">Cortex Brain Documents</span>
-          <div className="text-2xl font-bold font-mono tabular-nums text-slate-100">
+        <div className="p-4 rounded-xl bg-surface border border-border">
+          <span className="text-xs text-text-muted block mb-1">Cortex Brain Documents</span>
+          <div className="text-2xl font-bold font-mono tabular-nums text-text">
             {documents.length}
           </div>
-          <span className="text-[11px] text-cyan-400 font-mono mt-1 block">Authoritative SOTs & Protocols</span>
+          <span className="text-[11px] text-primary font-mono mt-1 block">Authoritative SOTs & Protocols</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-          <span className="text-xs text-slate-400 block mb-1">Active Blocker Invariants</span>
-          <div className="text-2xl font-bold font-mono tabular-nums text-rose-400">
+        <div className="p-4 rounded-xl bg-surface border border-border">
+          <span className="text-xs text-text-muted block mb-1">Active Blocker Invariants</span>
+          <div className="text-2xl font-bold font-mono tabular-nums text-danger">
             {blockedTasks}
           </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">Requiring resource resolution</span>
+          <span className="text-[11px] text-text-muted mt-1 block">Requiring resource resolution</span>
         </div>
       </div>
 
       {/* Two Column Breakout: Blockers Analysis & Knowledge Vault Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Blockers Analysis */}
-        <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-4">
+        <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
+            <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-danger" />
               Operational Blockers Breakdown
             </h2>
-            <span className="text-xs font-mono text-slate-400">{blockedTasks} total</span>
+            <span className="text-xs font-mono text-text-muted">{blockedTasks} total</span>
           </div>
 
           {Object.keys(blockersByCategory).length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500 rounded-lg bg-slate-950">
+            <div className="p-6 text-center text-xs text-text-muted rounded-lg bg-surface-2">
               No active blockers recorded across task queue.
             </div>
           ) : (
@@ -185,10 +206,10 @@ ${Object.entries(docsByCategory).map(([cat, count]) => `  - ${cat}: ${count}`).j
               {Object.entries(blockersByCategory).map(([cat, count]) => (
                 <div
                   key={cat}
-                  className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
+                  className="p-3 rounded-lg bg-surface-2 border border-border flex items-center justify-between text-xs"
                 >
-                  <span className="font-mono uppercase text-slate-200">{cat} Blocker</span>
-                  <span className="font-mono text-amber-400 font-semibold">{count} item(s)</span>
+                  <span className="font-mono uppercase text-text">{cat} Blocker</span>
+                  <span className="font-mono text-warning font-semibold">{count} item(s)</span>
                 </div>
               ))}
             </div>
@@ -196,26 +217,32 @@ ${Object.entries(docsByCategory).map(([cat, count]) => `  - ${cat}: ${count}`).j
         </div>
 
         {/* Institutional Brain Growth */}
-        <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-4">
+        <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-              <BrainCircuit className="w-4 h-4 text-amber-400" />
+            <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+              <BrainCircuit className="w-4 h-4 text-primary" />
               Brain Vault Category Distribution
             </h2>
-            <span className="text-xs font-mono text-slate-400">{documents.length} records</span>
+            <span className="text-xs font-mono text-text-muted">{documents.length} records</span>
           </div>
 
-          <div className="space-y-2">
-            {Object.entries(docsByCategory).map(([cat, count]) => (
-              <div
-                key={cat}
-                className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
-              >
-                <span className="font-semibold text-slate-200">{cat}</span>
-                <span className="font-mono text-amber-400 font-medium">{count} document(s)</span>
-              </div>
-            ))}
-          </div>
+          {documents.length === 0 ? (
+            <div className="p-6 text-center text-xs text-text-muted rounded-lg bg-surface-2">
+              No brain documents cataloged yet.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {Object.entries(docsByCategory).map(([cat, count]) => (
+                <div
+                  key={cat}
+                  className="p-3 rounded-lg bg-surface-2 border border-border flex items-center justify-between text-xs"
+                >
+                  <span className="font-semibold text-text">{cat}</span>
+                  <span className="font-mono text-primary font-medium">{count} document(s)</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

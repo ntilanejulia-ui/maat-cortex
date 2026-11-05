@@ -67,184 +67,182 @@ export const NexusPrimeWorkspace: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Prime Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Leadership Architecture</span>
             <span aria-hidden="true">·</span>
             <span>Nexus Prime Coordination Layer</span>
             <span aria-hidden="true">·</span>
-            <span className="text-amber-400 font-mono">Delegated Authority Tier 3</span>
+            <span className="text-primary font-mono">Delegated Authority Tier 3 (PROPOSED)</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 mt-1 flex items-center gap-2">
-            <Cpu className="w-6 h-6 text-amber-400" />
+          <h1 className="text-2xl font-bold tracking-tight text-text mt-1 flex items-center gap-2">
+            <Cpu className="w-6 h-6 text-primary" />
             Nexus Prime Leadership & Command
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <span className="text-xs font-mono px-2.5 py-1 rounded bg-primary/10 text-primary border border-primary/20">
             Node Status: SIMULATED
           </span>
         </div>
       </div>
 
       {/* Authority Hierarchy Matrix */}
-      <div className="p-5 rounded-xl bg-slate-900/80 border border-slate-800/80">
-        <h2 className="text-sm font-semibold text-slate-100 mb-1 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-amber-400" />
+      <div className="p-5 rounded-xl bg-surface border border-border">
+        <h2 className="text-sm font-semibold text-text mb-1 flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-primary" />
           MA’AT Command & Authority Hierarchy (PROPOSED, not approved by Desmond)
         </h2>
-        <p className="text-xs text-slate-400 mb-4">
+        <p className="text-xs text-text-muted mb-4">
           Strict separation of human owner sovereignty, coordination leadership, and bounded agent autonomy. Authority tiers 1 to 4 are PROPOSED, not approved by Desmond.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           {/* Level 4: Desmond */}
-          <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30">
+          <div className="p-3.5 rounded-lg bg-surface-2 border border-primary/30">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-[10px] font-mono uppercase text-amber-400">Level 4 · Supreme (PROPOSED)</span>
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <span className="text-[10px] font-mono uppercase text-primary">Level 4 · Supreme (PROPOSED)</span>
+              <span className="w-2 h-2 rounded-full bg-primary" />
             </div>
-            <h3 className="text-sm font-bold text-slate-100">Desmond</h3>
-            <p className="text-[11px] text-amber-200/80 font-medium">Founder & Final Human Authority</p>
-            <p className="text-[11px] text-slate-400 mt-2">
+            <h3 className="text-sm font-bold text-text">Desmond</h3>
+            <p className="text-[11px] text-primary font-medium">Founder & Final Human Authority</p>
+            <p className="text-[11px] text-text-muted mt-2">
               Unrestricted organizational administration, budget/spending approval, credential governance, doctrine ratification.
             </p>
           </div>
 
           {/* Level 3: Nexus Prime */}
-          <div className="p-3.5 rounded-lg bg-slate-950/80 border border-slate-800">
+          <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-[10px] font-mono uppercase text-cyan-400">Level 3 · Coordination (PROPOSED)</span>
-              <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span className="text-[10px] font-mono uppercase text-brand-blue">Level 3 · Coordination (PROPOSED)</span>
+              <span className="w-2 h-2 rounded-full bg-brand-blue" />
             </div>
-            <h3 className="text-sm font-bold text-slate-100">Nexus Prime</h3>
-            <p className="text-[11px] text-cyan-200/80 font-medium">Chief Coordination Intelligence</p>
-            <p className="text-[11px] text-slate-400 mt-2">
+            <h3 className="text-sm font-bold text-text">Nexus Prime</h3>
+            <p className="text-[11px] text-brand-blue font-medium">Chief Coordination Intelligence</p>
+            <p className="text-[11px] text-text-muted mt-2">
               Objective decomposition, scope orchestration, inter-agent COMMS dispatch, SOT maintenance. Cannot override Desmond.
             </p>
           </div>
 
           {/* Level 2: Atlas / Domain Primes */}
-          <div className="p-3.5 rounded-lg bg-slate-950/80 border border-slate-800">
+          <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-[10px] font-mono uppercase text-indigo-400">Level 2 · Verification (PROPOSED)</span>
-              <span className="w-2 h-2 rounded-full bg-indigo-400" />
+              <span className="text-[10px] font-mono uppercase text-violet-text">Level 2 · Verification (PROPOSED)</span>
+              <span className="w-2 h-2 rounded-full bg-brand-violet" />
             </div>
-            <h3 className="text-sm font-bold text-slate-100">Atlas & Domain Primes</h3>
-            <p className="text-[11px] text-indigo-200/80 font-medium">Independent Verification & Scopes</p>
-            <p className="text-[11px] text-slate-400 mt-2">
+            <h3 className="text-sm font-bold text-text">Atlas & Domain Primes</h3>
+            <p className="text-[11px] text-violet-text font-medium">Independent Verification & Scopes</p>
+            <p className="text-[11px] text-text-muted mt-2">
               Definition of Done testing, artifact inspection, domain scope leadership, evidence verification before brain ingestion.
             </p>
           </div>
 
-          {/* Level 1: Autonomous Agents */}
-          <div className="p-3.5 rounded-lg bg-slate-950/80 border border-slate-800">
+          {/* Level 1: Domain Agents */}
+          <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-[10px] font-mono uppercase text-slate-400">Level 1 · Execution (PROPOSED)</span>
-              <span className="w-2 h-2 rounded-full bg-slate-400" />
+              <span className="text-[10px] font-mono uppercase text-text-muted">Level 1 · Execution (PROPOSED)</span>
+              <span className="w-2 h-2 rounded-full bg-text-muted" />
             </div>
-            <h3 className="text-sm font-bold text-slate-100">Execution Agents</h3>
-            <p className="text-[11px] text-slate-300 font-medium">Task & Tool Operators</p>
-            <p className="text-[11px] text-slate-400 mt-2">
-              Execute approved tool routines within strict scoped permissions (Observe, Retrieve, Propose, Create, Update). No self-granting.
+            <h3 className="text-sm font-bold text-text">Execution Agents</h3>
+            <p className="text-[11px] text-text-muted font-medium">Domain-Specific Task Execution</p>
+            <p className="text-[11px] text-text-muted mt-2">
+              Autonomous execution strictly within scoped permissions. Bounded by approval gates for spending, credentials, or destructive actions.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Two Column Grid: Leadership Scopes & Authority Gate Policy Simulator */}
+      {/* Main Two Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left: Active Scopes & Handovers */}
+        {/* Left: Prime Intelligence Identity & Handover Records */}
         <div className="space-y-6">
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-100">
-                  Leadership Scopes & Delegation Boundaries
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Agents receive distinct capabilities and permissions according to assigned operational scope
-                </p>
-              </div>
-              <Layers className="w-4 h-4 text-amber-400" />
+          {/* Identity & Scope Summary */}
+          <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-primary" />
+                Coordinator Profile & Operating Charter
+              </h2>
+              <span className="text-[11px] font-mono text-text-muted">
+                Runtime: Claude 3.7 Sonnet (Simulated)
+              </span>
             </div>
 
-            <div className="space-y-2.5">
-              {scopes.map((sc) => (
-                <div
-                  key={sc.id}
-                  className="p-3 rounded-lg bg-slate-950/60 border border-slate-800/60 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-200">
-                      {sc.name}
-                    </span>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-900 text-amber-400 border border-slate-700">
-                      {sc.domain}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    {sc.description}
-                  </p>
-                  <div className="text-[11px] text-slate-500 pt-1 flex items-center gap-2">
-                    <span>Lead: Nexus Prime</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Active Nodes: {sc.activeAgentsCount ?? 1}</span>
-                  </div>
-                </div>
-              ))}
+            <p className="text-xs text-text-muted leading-relaxed">
+              {nexusPrimeAgent?.mission}
+            </p>
+
+            <div className="p-3.5 rounded-lg bg-surface-2 border border-border text-xs space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-mono">
+                <span className="text-text-muted">CONNECTED GATEWAYS</span>
+                <span className="text-primary">3 Active Virtual MCPs</span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {nexusPrimeAgent?.connectedMCPs.map((mcp) => (
+                  <span
+                    key={mcp}
+                    className="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-border text-text"
+                  >
+                    {mcp}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="text-xs text-text-muted space-y-1">
+              <span className="font-mono text-[11px] text-text-muted block">
+                STANDING DIRECTIVE (FROM DESMOND)
+              </span>
+              <blockquote className="p-3 rounded-lg bg-surface-2/60 border-l-2 border-primary text-[11px] italic text-text">
+                "{nexusPrimeAgent?.operatingInstructions}"
+              </blockquote>
             </div>
           </div>
 
-          {/* Prime Continuity Handovers */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-100">
-                  Prime Continuity Handovers
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Authoritative handovers preserving institutional memory and unresolved items
-                </p>
-              </div>
+          {/* Continuity & Handover Log */}
+          <div className="p-5 rounded-xl bg-surface border border-border space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                <FileText className="w-4 h-4 text-primary" />
+                Continuity Handover Documents ({handovers.length})
+              </h2>
               <button
                 onClick={() => setActiveWorkspace('cortex_brain')}
-                className="text-xs text-amber-400 hover:text-amber-300"
+                className="text-xs text-primary hover:underline font-mono"
               >
-                Brain Vault
+                Vault Handovers
               </button>
             </div>
 
+            <p className="text-xs text-text-muted">
+              Structured knowledge records preserving operational context across restarts and sessions.
+            </p>
+
             <div className="space-y-2">
               {handovers.length === 0 ? (
-                <div className="p-4 text-center text-xs text-slate-500">
-                  No active handovers logged. New sessions inherit authoritative SOT records.
+                <div className="p-6 text-center text-xs text-text-muted bg-surface-2 rounded-lg">
+                  No handovers recorded yet. Author one in Cortex Brain.
                 </div>
               ) : (
-                handovers.map((hnd) => (
+                handovers.map((h) => (
                   <div
-                    key={hnd.id}
-                    className="p-3 rounded-lg bg-slate-950/60 border border-slate-800/60"
+                    key={h.id}
+                    onClick={() => setActiveWorkspace('cortex_brain')}
+                    className="p-3 rounded-lg bg-surface-2/60 border border-border hover:border-primary/40 cursor-pointer transition-colors flex items-center justify-between text-xs"
                   >
-                    <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                      <div className="flex items-center gap-1.5">
-                        {hnd.isSeed && (
-                          <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                            SAMPLE
-                          </span>
-                        )}
-                        <span className="font-mono text-amber-400">{hnd.displayCode}</span>
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-text-muted mb-0.5">
+                        <span className="font-mono text-primary font-medium">{h.displayCode}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{new Date(h.updatedAt).toLocaleDateString()}</span>
                       </div>
-                      <span>v{hnd.version}</span>
+                      <span className="font-medium text-text">{h.title}</span>
                     </div>
-                    <h3 className="text-xs font-semibold text-slate-200">
-                      {hnd.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                      {hnd.summary}
-                    </p>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
+                      v{h.version}
+                    </span>
                   </div>
                 ))
               )}
@@ -252,55 +250,60 @@ export const NexusPrimeWorkspace: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Direct Prime COMMS Dispatch & Interactive Governance Simulator */}
+        {/* Right: Directive Composer & Governance Checker */}
         <div className="space-y-6">
-          {/* Prime Direct Message Channel */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-            <h2 className="text-sm font-semibold text-slate-100 mb-1">
-              Direct Commander Directive to Nexus Prime
+          {/* Directive Dispatcher */}
+          <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
+            <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+              <Send className="w-4 h-4 text-primary" />
+              Issue Executive Directive to Nexus Prime
             </h2>
-            <p className="text-xs text-slate-400 mb-4">
-              Send authoritative directives or queries using the official SwarmHive TO/INTENT standard.
+            <p className="text-xs text-text-muted">
+              Commander Desmond may issue authoritative instructions, priorities, or doctrine adjustments directly into the COMMS ledger.
             </p>
 
-            <form onSubmit={handleSendPrimeMessage} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+            <form onSubmit={handleSendPrimeMessage} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    INTENT
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    DIRECTIVE INTENT
                   </label>
                   <select
                     value={intent}
                     onChange={(e) => setIntent(e.target.value as CommsIntent)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                   >
-                    <option value="INSTRUCT">INSTRUCT (Directive)</option>
+                    <option value="INSTRUCT">INSTRUCT (Mandatory Action)</option>
                     <option value="ASK">ASK (Direct Query)</option>
-                    <option value="CONSULT">CONSULT (Advisory)</option>
-                    <option value="INFORM">INFORM (Status Notice)</option>
+                    <option value="CONSULT">CONSULT (Strategic Input)</option>
+                    <option value="INFORM">INFORM (Intelligence Notice)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    TARGET SCOPE
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    GOVERNANCE SCOPE
                   </label>
                   <select
                     value={targetScope}
                     onChange={(e) => setTargetScope(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                    className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text"
                   >
-                    {scopes.map((s) => (
-                      <option key={s.id} value={s.name}>
-                        {s.name}
-                      </option>
-                    ))}
+                    {scopes.length > 0 ? (
+                      scopes.map((s) => (
+                        <option key={s.id} value={s.name}>
+                          {s.name}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="Executive Command & Strategy">Executive Command & Strategy</option>
+                    )}
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
                   SUBJECT
                 </label>
                 <input
@@ -308,12 +311,12 @@ export const NexusPrimeWorkspace: React.FC = () => {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="e.g. Prioritise Atlas verification criteria for Phase 2"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
                   DIRECTIVE BODY
                 </label>
                 <textarea
@@ -321,24 +324,24 @@ export const NexusPrimeWorkspace: React.FC = () => {
                   value={messageBody}
                   onChange={(e) => setMessageBody(e.target.value)}
                   placeholder="State the instructions, requirements, and constraints..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  className="w-full bg-surface-2 border border-border rounded-lg p-2.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div className="flex items-center justify-between pt-1">
                 {sentNotice ? (
-                  <span className="text-xs text-emerald-400 flex items-center gap-1 font-mono">
+                  <span className="text-xs text-success flex items-center gap-1 font-mono">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Dispatched to Nexus Prime
                   </span>
                 ) : (
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-text-muted">
                     Recorded in permanent COMMS ledger
                   </span>
                 )}
 
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Dispatch Directive</span>
@@ -348,11 +351,11 @@ export const NexusPrimeWorkspace: React.FC = () => {
           </div>
 
           {/* Interactive Authority & Escalation Rule Checker */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80">
-            <h2 className="text-sm font-semibold text-slate-100 mb-1">
+          <div className="p-4 rounded-xl bg-surface border border-border">
+            <h2 className="text-sm font-semibold text-text mb-1">
               Governance & Escalation Rule Checker
             </h2>
-            <p className="text-xs text-slate-400 mb-3">
+            <p className="text-xs text-text-muted mb-3">
               Verify how MA’AT Cortex OS enforces security policies for proposed agent actions.
             </p>
 
@@ -368,8 +371,8 @@ export const NexusPrimeWorkspace: React.FC = () => {
                   onClick={() => setTestAction(btn.id as typeof testAction)}
                   className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
                     testAction === btn.id
-                      ? 'bg-amber-500/20 text-amber-300 font-medium border border-amber-500/30'
-                      : 'text-slate-400 hover:text-slate-200 bg-slate-950 border border-slate-800'
+                      ? 'bg-primary/20 text-primary font-medium border border-primary/30'
+                      : 'text-text-muted hover:text-text bg-surface-2 border border-border'
                   }`}
                 >
                   {btn.label}
@@ -377,47 +380,47 @@ export const NexusPrimeWorkspace: React.FC = () => {
               ))}
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1.5">
+            <div className="p-3 rounded-lg bg-surface-2 border border-border text-xs space-y-1.5">
               {testAction === 'spend' && (
                 <>
-                  <div className="flex items-center gap-2 text-rose-400 font-semibold">
+                  <div className="flex items-center gap-2 text-danger font-semibold">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>HARD APPROVAL GATE: Desmond Only</span>
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-text">
                     No autonomous agent or Prime intelligence may commit organizational capital or execute paid API tiers without Desmond’s explicit authorization.
                   </p>
                 </>
               )}
               {testAction === 'credential' && (
                 <>
-                  <div className="flex items-center gap-2 text-rose-400 font-semibold">
+                  <div className="flex items-center gap-2 text-danger font-semibold">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>ZERO-KNOWLEDGE GATE: Server-Side Isolated</span>
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-text">
                     Database credentials, OAuth client secrets, and provider keys are never exposed to browser context or unauthenticated agent runtimes.
                   </p>
                 </>
               )}
               {testAction === 'workflow' && (
                 <>
-                  <div className="flex items-center gap-2 text-amber-400 font-semibold">
+                  <div className="flex items-center gap-2 text-warning font-semibold">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>GRADUATED GATE: Nexus Prime Proposes → Desmond Approves</span>
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-text">
                     Workflows may be planned and decomposed by Nexus Prime, but steps marked with high risk require human sign-off before dispatch.
                   </p>
                 </>
               )}
               {testAction === 'observe' && (
                 <>
-                  <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+                  <div className="flex items-center gap-2 text-success font-semibold">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>AUTOMATICALLY PERMITTED: Scoped Read Access</span>
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-text">
                     Authorized agents may query institutional SOTs, tasks, and project states within their assigned leadership scope.
                   </p>
                 </>

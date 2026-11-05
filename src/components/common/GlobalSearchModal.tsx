@@ -228,37 +228,37 @@ export const GlobalSearchModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 md:pt-24 px-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 md:pt-24 px-4 bg-black/75 backdrop-blur-xs">
+      <div className="w-full max-w-2xl bg-surface border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-800">
-          <Search className="w-5 h-5 text-amber-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
+          <Search className="w-5 h-5 text-primary shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search across MA’AT Cortex OS (tasks, brain documents, agents, decisions)..."
-            className="flex-1 bg-transparent text-slate-100 placeholder-slate-500 text-sm focus:outline-none"
+            className="flex-1 bg-transparent text-text placeholder-text-muted text-sm focus:outline-none"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="text-slate-400 hover:text-slate-200 p-1"
+              className="text-text-muted hover:text-text p-1"
             >
               <X className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={() => setGlobalSearchOpen(false)}
-            className="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 bg-slate-800 rounded border border-slate-700"
+            className="text-xs text-text-muted hover:text-text px-2 py-1 bg-surface-2 rounded border border-border"
           >
             ESC
           </button>
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex items-center gap-1 px-4 py-2 bg-slate-950/60 border-b border-slate-800 overflow-x-auto text-xs">
+        <div className="flex items-center gap-1 px-4 py-2 bg-surface-2/60 border-b border-border overflow-x-auto text-xs">
           {[
             { id: 'all', label: 'All Records' },
             { id: 'task', label: 'Tasks' },
@@ -273,8 +273,8 @@ export const GlobalSearchModal: React.FC = () => {
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
                 selectedCategory === cat.id
-                  ? 'bg-amber-500/20 text-amber-300 font-medium border border-amber-500/30'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                  ? 'bg-primary/15 text-primary font-medium border border-primary/30'
+                  : 'text-text-muted hover:text-text hover:bg-surface-2'
               }`}
             >
               {cat.label}
@@ -285,11 +285,11 @@ export const GlobalSearchModal: React.FC = () => {
         {/* Results List */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {query.trim() === '' ? (
-            <div className="py-12 text-center text-xs text-slate-500">
+            <div className="py-12 text-center text-xs text-text-muted">
               Type keywords, document codes, task IDs, or agent names to search the organizational graph.
             </div>
           ) : searchResults.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400">
+            <div className="py-12 text-center text-xs text-text-muted">
               No organizational records matching "{query}".
             </div>
           ) : (
@@ -299,28 +299,28 @@ export const GlobalSearchModal: React.FC = () => {
                 <button
                   key={`${res.category}_${res.id}`}
                   onClick={() => navigateToResult(res.targetWorkspace)}
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg text-left hover:bg-slate-800/80 transition-colors group"
+                  className="w-full flex items-center justify-between p-2.5 rounded-lg text-left hover:bg-surface-2 transition-colors group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-md bg-slate-800 text-amber-400 group-hover:bg-amber-500/20 transition-colors shrink-0">
+                    <div className="p-2 rounded-md bg-surface-2 text-primary group-hover:bg-primary/20 transition-colors shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-200 group-hover:text-amber-300 truncate">
+                        <span className="text-xs font-semibold text-text group-hover:text-primary truncate">
                           {res.title}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-text-muted font-mono">
                           {res.badgeText}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400 truncate">
+                      <p className="text-[11px] text-text-muted truncate">
                         {res.subtitle}
                       </p>
                     </div>
                   </div>
 
-                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-3" />
+                  <ArrowRight className="w-4 h-4 text-text-muted group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 ml-3" />
                 </button>
               );
             })
@@ -328,9 +328,9 @@ export const GlobalSearchModal: React.FC = () => {
         </div>
 
         {/* Footer shortcuts */}
-        <div className="px-4 py-2 bg-slate-950/80 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+        <div className="px-4 py-2 bg-surface-2/80 border-t border-border text-[11px] text-text-muted flex items-center justify-between">
           <span>Instant jump to workspace</span>
-          <span className="font-mono text-[10px] text-amber-400/80">MA’AT CORTEX BRAIN INDEX</span>
+          <span className="font-mono text-[10px] text-primary/80">MA’AT CORTEX BRAIN INDEX</span>
         </div>
       </div>
     </div>

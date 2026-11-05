@@ -44,12 +44,12 @@ export const AppHeader: React.FC = () => {
   const pendingApprovalsCount = approvals.filter((a) => a.status === 'pending').length;
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-slate-950/90 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between gap-4">
+    <header className="h-14 bg-surface/95 backdrop-blur-md border-b border-border px-4 md:px-6 flex items-center justify-between gap-4">
       {/* Zone 1: Brand & Mobile Toggle */}
       <div className="flex items-center gap-3 shrink-0">
         <button
           onClick={() => setMobileSidebarOpen(true)}
-          className="md:hidden p-2 -ml-2 text-slate-400 hover:text-slate-100 hover:bg-slate-900 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+          className="md:hidden p-2 -ml-2 text-text-muted hover:text-text hover:bg-surface-2 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
           aria-label="Open Workspace Navigation"
         >
           <Menu className="w-5 h-5" />
@@ -57,12 +57,14 @@ export const AppHeader: React.FC = () => {
 
         <MaatLogo size="sm" showWordmark={true} />
 
-        <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400 pl-4 border-l border-slate-800">
+        <div className="hidden lg:flex items-center gap-2 text-xs text-text-muted pl-4 border-l border-border">
           <span>MA’AT Organization</span>
-          <span aria-hidden="true" className="text-slate-600">/</span>
-          <span className="text-amber-400 font-medium">
+          <span aria-hidden="true" className="text-border">/</span>
+          <span className="text-primary font-medium">
             {WORKSPACE_TITLES[activeWorkspace]}
           </span>
+          <span aria-hidden="true" className="text-border">/</span>
+          <span className="font-mono text-[11px] text-text-muted/80">Prototype: local data only</span>
         </div>
       </div>
 
@@ -70,13 +72,13 @@ export const AppHeader: React.FC = () => {
       <div className="flex-1 max-w-md hidden sm:block">
         <button
           onClick={() => setGlobalSearchOpen(true)}
-          className="w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-slate-400 bg-slate-900/80 hover:bg-slate-900 border border-slate-800 rounded-lg transition-colors group"
+          className="w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-text-muted bg-surface-2/80 hover:bg-surface-2 border border-border rounded-lg transition-colors group"
         >
           <div className="flex items-center gap-2.5">
-            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-400 transition-colors" />
+            <Search className="w-3.5 h-3.5 text-text-muted group-hover:text-primary transition-colors" />
             <span className="truncate">Search tasks, brain documents, agents, decisions...</span>
           </div>
-          <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 text-slate-300 rounded border border-slate-700">
+          <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-surface text-text-muted rounded border border-border">
             ⌘K
           </kbd>
         </button>
@@ -87,7 +89,7 @@ export const AppHeader: React.FC = () => {
         {/* Mobile Search Icon */}
         <button
           onClick={() => setGlobalSearchOpen(true)}
-          className="sm:hidden p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-900 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+          className="sm:hidden p-2 text-text-muted hover:text-text hover:bg-surface-2 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
           aria-label="Search"
         >
           <Search className="w-4 h-4" />
@@ -97,10 +99,10 @@ export const AppHeader: React.FC = () => {
         {pendingApprovalsCount > 0 && (
           <button
             onClick={() => setActiveWorkspace('decisions')}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg hover:bg-amber-500/20 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-warning bg-warning/10 border border-warning/30 rounded-lg hover:bg-warning/20 transition-colors"
             title={`${pendingApprovalsCount} Approval Gates Awaiting Desmond`}
           >
-            <Bell className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+            <Bell className="w-3.5 h-3.5 text-warning animate-pulse" />
             <span className="tabular-nums font-mono font-semibold">{pendingApprovalsCount}</span>
             <span className="hidden md:inline">Gates</span>
           </button>
@@ -109,7 +111,7 @@ export const AppHeader: React.FC = () => {
         {/* Light / Dark Mode Toggle */}
         <button
           onClick={toggleDarkMode}
-          className="p-2 text-slate-400 hover:text-amber-400 hover:bg-slate-900 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+          className="p-2 text-text-muted hover:text-primary hover:bg-surface-2 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
           aria-label="Toggle theme"
           title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
         >
@@ -117,18 +119,18 @@ export const AppHeader: React.FC = () => {
         </button>
 
         {/* Desmond Owner Profile Anchor */}
-        <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-600 via-amber-700 to-amber-900 flex items-center justify-center text-xs font-bold text-amber-100 border border-amber-400/40 shadow-sm">
+        <div className="flex items-center gap-2 pl-2 border-l border-border">
+          <div className="w-8 h-8 rounded-lg brand-gradient flex items-center justify-center text-xs font-bold text-white border border-primary/40 shadow-xs">
             D
           </div>
           <div className="hidden sm:flex flex-col text-left">
             <div className="flex items-center gap-1">
-              <span className="text-xs font-semibold text-slate-200">{currentUser.name}</span>
+              <span className="text-xs font-semibold text-text">{currentUser.name}</span>
               <span title="Supreme Authority Tier 4">
-                <ShieldCheck className="w-3 h-3 text-amber-400" />
+                <ShieldCheck className="w-3 h-3 text-primary" />
               </span>
             </div>
-            <span className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Owner</span>
+            <span className="text-[10px] text-text-muted uppercase tracking-wider font-mono">Owner</span>
           </div>
         </div>
       </div>

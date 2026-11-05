@@ -44,6 +44,19 @@ import {
   INITIAL_FILES,
   INITIAL_APPROVALS,
   INITIAL_AUDIT_EVENTS,
+  DEMO_AGENTS,
+  DEMO_SCOPES,
+  DEMO_PROJECTS,
+  DEMO_TASKS,
+  DEMO_GOALS,
+  DEMO_COMMS,
+  DEMO_DOCUMENTS,
+  DEMO_DECISIONS,
+  DEMO_WORKFLOWS,
+  DEMO_WORKFLOW_RUNS,
+  DEMO_FILES,
+  DEMO_INTEGRATIONS,
+  DEMO_APPROVALS,
 } from '../data/initialData';
 
 interface CortexStoreContextType {
@@ -58,6 +71,8 @@ interface CortexStoreContextType {
   setGlobalSearchOpen: (open: boolean) => void;
   customLogoUrl: string | null;
   setCustomLogoUrl: (url: string | null) => void;
+  isDemoDataLoaded: boolean;
+  loadDemoData: () => void;
 
   // Domain Collections
   agents: Agent[];
@@ -129,7 +144,7 @@ interface CortexStoreContextType {
   exportDatabaseJson: () => string;
 }
 
-const STORAGE_KEY = 'maat_cortex_os_v2';
+const STORAGE_KEY = 'maat_cortex_os_v3';
 
 const CortexStoreContext = createContext<CortexStoreContextType | null>(null);
 
@@ -140,6 +155,9 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState<boolean>(false);
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(null);
+  const [isDemoDataLoaded, setIsDemoDataLoaded] = useState<boolean>(() => {
+    return localStorage.getItem(`${STORAGE_KEY}_isDemoLoaded`) === 'true';
+  });
 
   // Core Data
   const [agents, setAgents] = useState<Agent[]>(() => {
@@ -255,6 +273,10 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_audit`, JSON.stringify(auditEvents));
   }, [auditEvents]);
+
+  useEffect(() => {
+    localStorage.setItem(`${STORAGE_KEY}_isDemoLoaded`, isDemoDataLoaded ? 'true' : 'false');
+  }, [isDemoDataLoaded]);
 
   // Sync dark mode class
   useEffect(() => {
@@ -859,28 +881,33 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
     return { graphNodes: nodes, graphEdges: edges };
   }, [currentUser, agents, scopes, projects, tasks, goals, documents, decisions]);
 
-  // Reset to Sample Data
+  // Load Sample Demo Data
+  const loadDemoData = () => {
+    setAgents(DEMO_AGENTS);
+    setScopes(DEMO_SCOPES);
+    setProjects(DEMO_PROJECTS);
+    setTasks(DEMO_TASKS);
+    setGoals(DEMO_GOALS);
+    setComms(DEMO_COMMS);
+    setDocuments(DEMO_DOCUMENTS);
+    setDecisions(DEMO_DECISIONS);
+    setWorkflows(DEMO_WORKFLOWS);
+    setWorkflowRuns(DEMO_WORKFLOW_RUNS);
+    setFiles(DEMO_FILES);
+    setIntegrations(DEMO_INTEGRATIONS);
+    setApprovals(DEMO_APPROVALS);
+    setAuditEvents([]);
+    setIsDemoDataLoaded(true);
+    logAuditEvent('LOAD_DEMO_DATA', 'System', 'ALL', 'Loaded sample demo records (all records are samples)', 'warning');
+  };
+
   const resetToSampleData = () => {
-    setAgents(INITIAL_AGENTS);
-    setScopes(INITIAL_SCOPES);
-    setProjects(INITIAL_PROJECTS);
-    setTasks(INITIAL_TASKS);
-    setGoals(INITIAL_GOALS);
-    setComms(INITIAL_COMMS);
-    setDocuments(INITIAL_DOCUMENTS);
-    setDecisions(INITIAL_DECISIONS);
-    setWorkflows(INITIAL_WORKFLOWS);
-    setWorkflowRuns(INITIAL_WORKFLOW_RUNS);
-    setFiles(INITIAL_FILES);
-    setIntegrations(INITIAL_INTEGRATIONS);
-    setApprovals(INITIAL_APPROVALS);
-    setAuditEvents(INITIAL_AUDIT_EVENTS);
-    logAuditEvent('RESET_SAMPLE_DATA', 'System', 'ALL', 'Restored illustrative sample schema and records', 'warning');
+    loadDemoData();
   };
 
   // Clear to Clean Empty State
   const clearToEmptyState = () => {
-    setAgents([INITIAL_AGENTS[0]]); // Keep Nexus Prime as configured coordinator
+    setAgents(INITIAL_AGENTS);
     setScopes(INITIAL_SCOPES);
     setProjects([]);
     setTasks([]);
@@ -888,10 +915,14 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
     setComms([]);
     setDocuments([]);
     setDecisions([]);
+    setWorkflows([]);
     setWorkflowRuns([]);
     setFiles([]);
+    setIntegrations([]);
     setApprovals([]);
-    logAuditEvent('CLEAR_EMPTY_STATE', 'System', 'ALL', 'Cleared all work records to pristine empty workspace', 'critical');
+    setAuditEvents([]);
+    setIsDemoDataLoaded(false);
+    logAuditEvent('CLEAR_EMPTY_STATE', 'System', 'ALL', 'Reset to empty slate with unverified agents', 'warning');
   };
 
   // Export as JSON
@@ -982,6 +1013,8 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         deleteFileRecord,
         graphNodes,
         graphEdges,
+        isDemoDataLoaded,
+        loadDemoData,
         resetToSampleData,
         clearToEmptyState,
         exportDatabaseJson,

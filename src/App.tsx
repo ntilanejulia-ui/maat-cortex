@@ -67,15 +67,32 @@ const WorkspaceRouter: React.FC = () => {
 };
 
 const MainShell: React.FC = () => {
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500/20 selection:text-amber-200">
-      {/* Global Prototype Banner: Always Visible across all 15 workspaces */}
-      <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-300 text-xs py-1.5 px-4 text-center font-mono font-semibold tracking-wide flex items-center justify-center gap-2 sticky top-0 z-50 backdrop-blur-md">
-        <span>PROTOTYPE: SIMULATED DATA. No live systems connected.</span>
-      </div>
+  const { isDemoDataLoaded } = useCortex();
 
-      {/* Top Header */}
-      <AppHeader />
+  const headerOffset = isDemoDataLoaded ? '116px' : '88px';
+
+  return (
+    <div
+      className="min-h-screen bg-bg text-text flex flex-col font-sans selection:bg-primary/20 selection:text-primary transition-colors"
+      style={{ '--banner-header-offset': headerOffset } as React.CSSProperties}
+    >
+      {/* Sticky Unified Top Bar: Prototype Banner + Demo Notice + Header */}
+      <div className="sticky top-0 z-50 w-full backdrop-blur-md">
+        {/* Global Prototype Banner: Always Visible across all 15 workspaces */}
+        <div className="h-8 bg-warning/15 border-b border-warning/30 text-warning text-xs px-4 text-center font-mono font-semibold tracking-wide flex items-center justify-center gap-2">
+          <span>PROTOTYPE: SIMULATED DATA. No live systems connected.</span>
+        </div>
+
+        {/* Demo Data Loaded Banner: Displayed while sample demo data is active */}
+        {isDemoDataLoaded && (
+          <div className="h-7 bg-primary/10 border-b border-primary/25 text-primary text-[11px] px-4 text-center font-mono font-medium tracking-wide flex items-center justify-center gap-2">
+            <span>DEMO DATA LOADED: all records are samples.</span>
+          </div>
+        )}
+
+        {/* App Header Navigation */}
+        <AppHeader />
+      </div>
 
       <div className="flex-1 flex">
         {/* Navigation Sidebar */}

@@ -1,20 +1,93 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-2: var(--color-surface-2);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-primary: var(--color-primary);
+  --color-primary-fg: var(--color-primary-fg);
+  --color-brand-blue: var(--color-brand-blue);
+  --color-brand-royal: var(--color-brand-royal);
+  --color-brand-violet: var(--color-brand-violet);
+  --color-violet-text: var(--color-violet-text);
+  --color-brand-magenta: var(--color-brand-magenta);
+  --color-magenta-text: var(--color-magenta-text);
+  --color-brand-pink: var(--color-brand-pink);
+  --color-brand-orange: var(--color-brand-orange);
+  --color-brand-amber: var(--color-brand-amber);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --color-info: var(--color-info);
+}
+
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --maat-gold: #e5b869;
-    --maat-gold-bright: #f3d89a;
-    --maat-gold-dark: #b88b39;
-    --maat-lapis: #0f2438;
-    --maat-obsidian: #080d14;
+
+    /* Light mode values */
+    --color-bg: #F5F7FD;
+    --color-surface: #FFFFFF;
+    --color-surface-2: #EDF0FB;
+    --color-border: #D5DBF0;
+    --color-text: #0B1030;
+    --color-text-muted: #4A5380;
+    --color-primary: #0A5CFF;
+    --color-primary-fg: #FFFFFF;
+    --color-brand-blue: #0168FD;
+    --color-brand-royal: #0216F0;
+    --color-brand-violet: #7928CA;
+    --color-violet-text: #6B21A8;
+    --color-brand-magenta: #C026D3;
+    --color-magenta-text: #9D174D;
+    --color-brand-pink: #DB2777;
+    --color-brand-orange: #EA580C;
+    --color-brand-amber: #D97706;
+    --color-success: #059669;
+    --color-warning: #D97706;
+    --color-danger: #DC2626;
+    --color-info: #0A5CFF;
+
+    --brand-gradient: linear-gradient(135deg, #04E1FD 0%, #0168FD 35%, #8B02FA 70%, #F51CE8 100%);
+  }
+
+  .dark {
+    /* Dark mode values (CoreIQ Create palette default) */
+    --color-bg: #04050D;
+    --color-surface: #0A0E22;
+    --color-surface-2: #11173A;
+    --color-border: #1F2859;
+    --color-text: #F4F6FF;
+    --color-text-muted: #A3ACD1;
+    --color-primary: #04E1FD;
+    --color-primary-fg: #04050D;
+    --color-brand-blue: #0168FD;
+    --color-brand-royal: #0216F0;
+    --color-brand-violet: #8B02FA;
+    --color-violet-text: #9B6BFF;
+    --color-brand-magenta: #F51CE8;
+    --color-magenta-text: #E040FB;
+    --color-brand-pink: #FD3987;
+    --color-brand-orange: #FDA037;
+    --color-brand-amber: #FDCF51;
+    --color-success: #2EE6A6;
+    --color-warning: #FDA037;
+    --color-danger: #FF5A6E;
+    --color-info: #04E1FD;
+
+    --brand-gradient: linear-gradient(135deg, #04E1FD 0%, #0168FD 35%, #8B02FA 70%, #F51CE8 100%);
   }
 
   body {
     font-family: var(--font-sans);
     letter-spacing: -0.011em;
+    background-color: var(--color-bg);
+    color: var(--color-text);
   }
 
   .font-mono, code, pre {
@@ -22,7 +95,7 @@
   }
 }
 
-/* Custom subtle scrollbars for dense data views */
+/* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -31,16 +104,25 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(163, 172, 209, 0.2);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(163, 172, 209, 0.4);
 }
 
-/* Tabular figures for telemetry & data */
+/* Tabular figures for data */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Signature brand gradient utilities */
+.brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
+.brand-gradient-border {
+  border-image: var(--brand-gradient) 1;
 }
 
 /* Samsung Android landscape and touch safety */
