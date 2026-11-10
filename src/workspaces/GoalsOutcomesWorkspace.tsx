@@ -41,7 +41,7 @@ export const GoalsOutcomesWorkspace: React.FC = () => {
   const [projectId, setProjectId] = useState<string>(projects[0]?.id || '');
   const [checkpointsInput, setCheckpointsInput] = useState('');
 
-  const handleCreateGoal = (e: React.FormEvent) => {
+  const handleCreateGoal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!objective.trim() || !definitionOfDone.trim()) return;
 
@@ -54,7 +54,7 @@ export const GoalsOutcomesWorkspace: React.FC = () => {
       }))
       .filter((cp) => cp.title.length > 0);
 
-    const created = addGoal({
+    const created = await addGoal({
       objective,
       definitionOfDone,
       ownerId: currentUser.id,
@@ -163,11 +163,6 @@ export const GoalsOutcomesWorkspace: React.FC = () => {
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <div className="flex items-center gap-1.5">
-                      {goal.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                          SAMPLE
-                        </span>
-                      )}
                       <span className="font-mono text-primary font-semibold">{goal.displayId}</span>
                     </div>
                     <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded border text-warning bg-warning/10 border-warning/20">
@@ -184,7 +179,7 @@ export const GoalsOutcomesWorkspace: React.FC = () => {
                     <div className="flex items-center justify-between text-[11px] text-text-muted mb-1">
                       <span className="font-mono text-[10px]">Heartbeat: SIMULATED</span>
                       <span className="font-mono tabular-nums font-semibold text-primary">
-                        {goal.isSeed ? `SAMPLE ${goal.progressPct}%` : `${goal.progressPct}%`}
+                        {goal.progressPct}%
                       </span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-surface-2 overflow-hidden">
@@ -206,11 +201,6 @@ export const GoalsOutcomesWorkspace: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-border">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-text-muted mb-1 flex-wrap">
-                      {selectedGoal.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                          SAMPLE
-                        </span>
-                      )}
                       <span className="font-mono text-primary font-bold">{selectedGoal.displayId}</span>
                       <span aria-hidden="true">·</span>
                       <span>Status: {selectedGoal.status}</span>

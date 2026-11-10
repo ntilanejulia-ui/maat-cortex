@@ -34,9 +34,9 @@ export const AutonomousOrchestrationWorkspace: React.FC = () => {
 
   const activeRun = workflowRuns.find((r) => r.id === selectedRunId) || workflowRuns[0] || null;
 
-  const handleStartNewSimulation = (defId: string) => {
+  const handleStartNewSimulation = async (defId: string) => {
     if (!defId) return;
-    const run = startWorkflowRun(defId, true);
+    const run = await startWorkflowRun(defId, true);
     setSelectedRunId(run.id);
   };
 

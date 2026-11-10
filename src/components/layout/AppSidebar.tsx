@@ -43,6 +43,7 @@ export const AppSidebar: React.FC = () => {
     goals,
     comms,
     approvals,
+    cloudStatus,
   } = useCortex();
 
   // Dynamic Badges
@@ -64,7 +65,7 @@ export const AppSidebar: React.FC = () => {
       items: [
         { id: 'cortex_brain', label: 'Cortex Brain', icon: BrainCircuit },
         { id: 'knowledge_graph', label: 'Knowledge Graph', icon: Share2 },
-        { id: 'files', label: 'Files & Documents', icon: FileText },
+        { id: 'files', label: 'Files & Evidence', icon: FileText },
       ],
     },
     {
@@ -129,9 +130,9 @@ export const AppSidebar: React.FC = () => {
         />
       )}
 
-      {/* Sidebar Container: offset by banner & header height */}
+      {/* Sidebar Container: offset by 56px header height */}
       <aside
-        style={{ top: 'var(--banner-header-offset, 88px)' }}
+        style={{ top: '56px' }}
         className={`fixed bottom-0 left-0 z-40 w-64 bg-surface border-r border-border flex flex-col transition-transform duration-200 ease-in-out md:translate-x-0 ${
           mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -209,10 +210,14 @@ export const AppSidebar: React.FC = () => {
         <div className="p-3 border-t border-border bg-surface-2/40">
           <div className="px-2.5 py-2 rounded-lg bg-surface border border-border flex items-center justify-between text-[11px]">
             <div className="flex items-center gap-1.5 text-text-muted">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-              <span className="truncate">Cortex Core: SIMULATED</span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  cloudStatus === 'connected' ? 'bg-success' : 'bg-primary'
+                }`}
+              />
+              <span className="truncate">Cortex Core</span>
             </div>
-            <span className="font-mono text-[10px] text-text-muted font-medium">v1.0 PROTOTYPE, no login</span>
+            <span className="font-mono text-[10px] text-text-muted font-medium">v1.1 Supabase-connected</span>
           </div>
         </div>
       </aside>

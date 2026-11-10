@@ -5,15 +5,11 @@ import {
   Bot,
   FolderGit2,
   CheckSquare,
-  Target,
   ArrowUpRight,
   Plus,
   MessageSquareQuote,
-  Scale,
   BrainCircuit,
   AlertTriangle,
-  Radio,
-  Clock,
 } from 'lucide-react';
 
 export const CommandCentreWorkspace: React.FC = () => {
@@ -44,9 +40,9 @@ export const CommandCentreWorkspace: React.FC = () => {
           <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Supreme Command Layer</span>
             <span aria-hidden="true">·</span>
-            <span>Desmond Executive Session</span>
+            <span>{currentUser.email} Executive Session</span>
             <span aria-hidden="true">·</span>
-            <span className="text-primary font-mono">Prototype: local data only</span>
+            <span className="text-primary font-mono">Cloud Graph Store</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-text mt-1">
             Command Centre Overview
@@ -57,7 +53,7 @@ export const CommandCentreWorkspace: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setActiveWorkspace('tasks')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors whitespace-nowrap min-h-[38px]"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-surface-bg bg-primary hover:bg-primary/90 rounded-lg transition-colors whitespace-nowrap min-h-[38px]"
           >
             <Plus className="w-4 h-4" />
             <span>Create Task (/Q)</span>
@@ -79,7 +75,7 @@ export const CommandCentreWorkspace: React.FC = () => {
         </div>
       </div>
 
-      {/* Real-Data Metric Strip (Samsung landscape friendly grid) */}
+      {/* Real-Data Metric Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="p-4 rounded-xl bg-surface border border-border">
           <div className="flex items-center justify-between text-xs text-text-muted mb-2">
@@ -91,7 +87,7 @@ export const CommandCentreWorkspace: React.FC = () => {
           </div>
           <div className="text-[11px] text-text-muted mt-1 flex items-center gap-1.5 font-mono">
             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <span>Nexus Prime: SIMULATED</span>
+            <span>Presence: manually set</span>
           </div>
         </div>
 
@@ -158,11 +154,6 @@ export const CommandCentreWorkspace: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center gap-2 text-xs text-text-muted mb-1 flex-wrap">
-                    {appr.isSeed && (
-                      <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                        SAMPLE
-                      </span>
-                    )}
                     <span className="uppercase font-mono text-[10px] text-warning">
                       {appr.category}
                     </span>
@@ -182,7 +173,7 @@ export const CommandCentreWorkspace: React.FC = () => {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => resolveApprovalRequest(appr.id, 'approved', 'Authorized by Desmond in Command Centre')}
-                    className="px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-md transition-colors"
+                    className="px-3 py-1.5 text-xs font-semibold text-surface-bg bg-primary hover:bg-primary/90 rounded-md transition-colors"
                   >
                     Authorize
                   </button>
@@ -211,7 +202,7 @@ export const CommandCentreWorkspace: React.FC = () => {
                   Agent Presence & Node Status
                 </h2>
                 <p className="text-xs text-text-muted mt-0.5">
-                  Live operational availability across assigned leadership scopes
+                  Presence is manually set by Desmond (default: unverified)
                 </p>
               </div>
               <button
@@ -225,19 +216,13 @@ export const CommandCentreWorkspace: React.FC = () => {
 
             <div className="space-y-2">
               {agents.map((agent) => {
-                const isSimulatedStatus = agent.status === 'simulated' || agent.status === 'online' || agent.status === 'working' || agent.status === 'idle';
-                const statusLabel = agent.status === 'unconfirmed'
-                  ? 'UNCONFIRMED: not named in the Cortex brief'
-                  : agent.status === 'unverified'
-                  ? 'UNVERIFIED'
-                  : isSimulatedStatus
-                  ? 'SIMULATED'
-                  : agent.status.toUpperCase();
-
+                const isOnline = agent.status === 'online' || agent.status === 'working';
                 const statusBadgeClass = agent.status === 'unconfirmed'
                   ? 'text-danger bg-danger/10 border-danger/20'
                   : agent.status === 'unverified'
                   ? 'text-text-muted bg-surface-2 border-border'
+                  : isOnline
+                  ? 'text-success bg-success/10 border-success/20'
                   : 'text-primary bg-primary/10 border-primary/20';
 
                 return (
@@ -247,11 +232,6 @@ export const CommandCentreWorkspace: React.FC = () => {
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        {agent.isSeed && (
-                          <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                            SAMPLE
-                          </span>
-                        )}
                         <span className="text-xs font-semibold text-text truncate">
                           {agent.name}
                         </span>
@@ -264,9 +244,14 @@ export const CommandCentreWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-col items-end gap-1 shrink-0">
                       <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadgeClass}`}>
-                        {statusLabel}
+                        {agent.status}
+                      </span>
+                      <span className="text-[10px] text-text-muted font-mono">
+                        {agent.presenceSetAt
+                          ? `set ${new Date(agent.presenceSetAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                          : 'default'}
                       </span>
                     </div>
                   </div>
@@ -298,7 +283,7 @@ export const CommandCentreWorkspace: React.FC = () => {
             <div className="space-y-3">
               {goals.length === 0 ? (
                 <div className="p-4 text-center rounded-lg bg-surface-2 border border-border text-xs text-text-muted flex items-center justify-between">
-                  <span>No active goals configured.</span>
+                  <span>No active goals configured in cloud.</span>
                   <button
                     onClick={() => setActiveWorkspace('goals')}
                     className="text-primary hover:underline font-mono text-[11px]"
@@ -314,11 +299,6 @@ export const CommandCentreWorkspace: React.FC = () => {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs">
-                        {goal.isSeed && (
-                          <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                            SAMPLE
-                          </span>
-                        )}
                         <span className="font-mono text-primary font-medium">
                           {goal.displayId}
                         </span>
@@ -339,7 +319,7 @@ export const CommandCentreWorkspace: React.FC = () => {
                       <div className="flex items-center justify-between text-[11px] text-text-muted mb-1">
                         <span>Definition of Done Progress</span>
                         <span className="font-mono tabular-nums font-semibold text-primary">
-                          {goal.isSeed ? `SAMPLE ${goal.progressPct}%` : `${goal.progressPct}%`}
+                          {goal.progressPct}%
                         </span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-surface-2 overflow-hidden">
@@ -405,11 +385,6 @@ export const CommandCentreWorkspace: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-[11px] text-text-muted mb-0.5 flex-wrap">
-                          {task.isSeed && (
-                            <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                              SAMPLE
-                            </span>
-                          )}
                           <span className="font-mono text-primary font-medium">{task.displayId}</span>
                           <span aria-hidden="true">·</span>
                           <span className={`font-mono uppercase ${priorityColor}`}>
@@ -439,15 +414,15 @@ export const CommandCentreWorkspace: React.FC = () => {
             </div>
           </div>
 
-          {/* Local Activity Log (prototype, not tamper-evident) */}
+          {/* Activity Log (cloud, append-only, not yet tamper-evident) */}
           <div className="p-4 rounded-xl bg-surface border border-border">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-sm font-semibold text-text">
-                  Local Activity Log (prototype, not tamper-evident)
+                  Activity Log (cloud, append-only, not yet tamper-evident)
                 </h2>
                 <p className="text-xs text-text-muted mt-0.5">
-                  Consequential actions, approvals, and directives recorded with provenance
+                  Consequential actions, approvals, and mutations recorded to cortex_audit
                 </p>
               </div>
               <button
@@ -462,17 +437,17 @@ export const CommandCentreWorkspace: React.FC = () => {
             <div className="space-y-2">
               {auditEvents.length === 0 ? (
                 <div className="p-6 text-center text-xs text-text-muted bg-surface-2/60 rounded-lg border border-border font-mono">
-                  Local activity log empty. Actions taken in this browser session will appear here.
+                  Activity log empty. Actions committed to cortex_audit will appear here.
                 </div>
               ) : (
-                auditEvents.slice(0, 4).map((evt) => (
+                auditEvents.slice(0, 5).map((evt) => (
                   <div
                     key={evt.id}
                     className="p-2.5 rounded-lg bg-surface-2/60 border border-border text-xs"
                   >
                     <div className="flex items-center justify-between text-[11px] text-text-muted mb-1">
-                      <span className="font-mono text-primary">{evt.action}</span>
-                      <span className="font-mono">
+                      <span className="font-mono text-primary font-semibold">{evt.action}</span>
+                      <span className="font-mono text-[10px]">
                         {new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -480,7 +455,7 @@ export const CommandCentreWorkspace: React.FC = () => {
                       {evt.payloadSummary}
                     </p>
                     <div className="text-[10px] text-text-muted font-mono mt-1">
-                      Actor: {evt.actorName} ({evt.actorType})
+                      Actor: {evt.actorName || evt.actorId}
                     </div>
                   </div>
                 ))

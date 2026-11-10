@@ -31,6 +31,8 @@ export interface User {
   authorityLevel: number; // 4 = Desmond (Owner), 3 = Nexus Prime, 2 = Domain Lead, 1 = Operator
 }
 
+export type CloudSyncStatus = 'connected' | 'syncing' | 'offline' | 'error';
+
 export type AgentStatus = 'simulated' | 'unverified' | 'unconfirmed' | 'online' | 'working' | 'idle' | 'offline';
 
 export type AgentPermission =
@@ -70,7 +72,7 @@ export interface Agent {
   health: 'healthy' | 'degraded' | 'offline';
   lastActive: string;
   createdAt: string;
-  isSeed?: boolean;
+  presenceSetAt?: string;
 }
 
 export type ProjectStatus = 'active' | 'planning' | 'paused' | 'completed' | 'archived';
@@ -100,7 +102,6 @@ export interface Project {
   targetDate: string;
   blockerNotes?: string;
   tags: string[];
-  isSeed?: boolean;
 }
 
 export type TaskStatus = 'pending' | 'backlog' | 'queued' | 'in_progress' | 'blocked' | 'review' | 'completed';
@@ -131,7 +132,6 @@ export interface Task {
   dueDate?: string;
   createdAt: string;
   updatedAt: string;
-  isSeed?: boolean;
 }
 
 export type GoalHeartbeat = 'simulated' | 'healthy' | 'degraded' | 'stale';
@@ -164,7 +164,6 @@ export interface Goal {
   verifiedAt?: string;
   createdAt: string;
   status: 'active' | 'completed' | 'paused' | 'failed';
-  isSeed?: boolean;
 }
 
 export type CommsIntent = 'INSTRUCT' | 'ASK' | 'CONSULT' | 'INFORM';
@@ -189,7 +188,6 @@ export interface CommsMessage {
   timestamp: string;
   read: boolean;
   deliveryStatus: 'delivered' | 'pending' | 'failed';
-  isSeed?: boolean;
 }
 
 export type KnowledgeCategory =
@@ -209,18 +207,23 @@ export interface KnowledgeDocument {
   summary: string;
   content: string;
   category: KnowledgeCategory;
-  status: 'draft' | 'authoritative' | 'review' | 'archived';
+  status: 'draft' | 'authoritative' | 'review' | 'archived' | 'current' | 'superseded' | 'unverified';
   ownerId: string;
   tags: string[];
   version: number;
   source: string;
+  docType?: string;
+  docDate?: string;
+  supersededBy?: string;
+  supersedesId?: string;
+  correctsId?: string;
+  relatesToId?: string;
   linkedProjectIds: string[];
   linkedAgentIds: string[];
   linkedTaskIds: string[];
   linkedGoalIds: string[];
   createdAt: string;
   updatedAt: string;
-  isSeed?: boolean;
 }
 
 export type DecisionAuthorityLevel = 'desmond_only' | 'prime_nexus' | 'delegated_agent';
@@ -243,7 +246,6 @@ export interface DecisionRecord {
   approvedAt?: string;
   evidenceLink?: string;
   createdAt: string;
-  isSeed?: boolean;
 }
 
 export type WorkflowTriggerType = 'manual' | 'schedule' | 'goal_mandate' | 'event';
@@ -320,24 +322,37 @@ export interface WorkflowRun {
 export interface GraphNode {
   id: string;
   label: string;
-  type: 'agent' | 'scope' | 'project' | 'task' | 'goal' | 'decision' | 'document' | 'integration';
+  type: string;
   status?: string;
   category?: string;
+  data?: Record<string, any>;
 }
 
+export type EdgeRelName =
+  | 'belongs_to'
+  | 'assigned_to'
+  | 'owned_by'
+  | 'verifies'
+  | 'depends_on'
+  | 'mentions'
+  | 'supersedes'
+  | 'corrects'
+  | 'derived_from'
+  | 'relates_to'
+  | 'coordinates'
+  | 'governs'
+  | 'implements'
+  | 'references';
+
 export interface GraphEdge {
-  id: string;
+  id?: string;
+  src: string;
+  rel: EdgeRelName | string;
+  dst: string;
   source: string;
   target: string;
-  predicate:
-    | 'coordinates'
-    | 'owns'
-    | 'assigned_to'
-    | 'depends_on'
-    | 'verifies'
-    | 'references'
-    | 'governs'
-    | 'implements';
+  predicate: string;
+  data?: Record<string, any>;
 }
 
 export interface FileRecord {
@@ -349,6 +364,12 @@ export interface FileRecord {
   ownerId: string;
   version: number;
   hashSha256: string;
+  path?: string;
+  docType?: string;
+  docDate?: string;
+  note?: string;
+  extraction?: string;
+  status?: string;
   linkedEntityType?: string;
   linkedEntityId?: string;
   uploadedAt: string;
@@ -390,19 +411,19 @@ export interface ApprovalRequest {
   decidedAt?: string;
   decidedBy?: string;
   rationale?: string;
-  isSeed?: boolean;
 }
 
 export interface AuditEvent {
   id: string;
+  seq?: number;
   timestamp: string;
   actorId: string;
   actorName: string;
   actorType: 'human' | 'prime' | 'agent' | 'system';
   action: string;
-  entityType: string;
-  entityId: string;
-  payloadSummary: string;
-  severity: 'info' | 'warning' | 'security' | 'critical';
-  isSimulated?: boolean;
+  entityType?: string;
+  entityId?: string;
+  payloadSummary?: string;
+  severity?: 'info' | 'warning' | 'security' | 'critical';
+  detail?: Record<string, any>;
 }

@@ -12,6 +12,8 @@ import {
   Scale,
   FileText,
   ArrowRight,
+  HardDrive,
+  Info,
 } from 'lucide-react';
 
 export const GlobalSearchModal: React.FC = () => {
@@ -72,18 +74,20 @@ export const GlobalSearchModal: React.FC = () => {
 
     const results: ResultItem[] = [];
 
-    // Search Tasks
+    // Search Tasks (titles and body/description/evidence)
     if (selectedCategory === 'all' || selectedCategory === 'task') {
       tasks.forEach((t) => {
         if (
           t.title.toLowerCase().includes(q) ||
           t.displayId.toLowerCase().includes(q) ||
-          t.description.toLowerCase().includes(q)
+          t.description.toLowerCase().includes(q) ||
+          (t.blockerNote && t.blockerNote.toLowerCase().includes(q)) ||
+          (t.evidence && t.evidence.toLowerCase().includes(q))
         ) {
           results.push({
             id: t.id,
             title: `${t.displayId}: ${t.title}`,
-            subtitle: `Status: ${t.status} · Priority: ${t.priority}`,
+            subtitle: `Status: ${t.status} · Priority: ${t.priority} · ${t.description.slice(0, 80)}`,
             category: 'task',
             targetWorkspace: 'tasks',
             icon: CheckSquare,
@@ -93,19 +97,20 @@ export const GlobalSearchModal: React.FC = () => {
       });
     }
 
-    // Search Brain
+    // Search Brain (titles and markdown body content)
     if (selectedCategory === 'all' || selectedCategory === 'brain') {
       documents.forEach((d) => {
         if (
           d.title.toLowerCase().includes(q) ||
           d.displayCode.toLowerCase().includes(q) ||
+          d.summary.toLowerCase().includes(q) ||
           d.content.toLowerCase().includes(q) ||
           d.tags.some((tag) => tag.toLowerCase().includes(q))
         ) {
           results.push({
             id: d.id,
             title: `${d.displayCode}: ${d.title}`,
-            subtitle: `Category: ${d.category} · v${d.version}`,
+            subtitle: `Category: ${d.category} · Status: ${d.status} · ${d.summary.slice(0, 80)}`,
             category: 'brain',
             targetWorkspace: 'cortex_brain',
             icon: BrainCircuit,
@@ -115,19 +120,21 @@ export const GlobalSearchModal: React.FC = () => {
       });
     }
 
-    // Search Agents
+    // Search Agents (names, handles, roles, missions, operating instructions)
     if (selectedCategory === 'all' || selectedCategory === 'agent') {
       agents.forEach((a) => {
         if (
           a.name.toLowerCase().includes(q) ||
           a.handle.toLowerCase().includes(q) ||
           a.role.toLowerCase().includes(q) ||
+          (a.mission && a.mission.toLowerCase().includes(q)) ||
+          (a.operatingInstructions && a.operatingInstructions.toLowerCase().includes(q)) ||
           a.capabilities.some((c) => c.toLowerCase().includes(q))
         ) {
           results.push({
             id: a.id,
             title: `${a.name} (${a.handle})`,
-            subtitle: `${a.role} · ${a.provider}`,
+            subtitle: `${a.role} · ${a.provider} · ${a.capabilities.join(', ')}`,
             category: 'agent',
             targetWorkspace: 'agent_directory',
             icon: Bot,
@@ -137,18 +144,19 @@ export const GlobalSearchModal: React.FC = () => {
       });
     }
 
-    // Search Projects
+    // Search Projects (title, summary, tags)
     if (selectedCategory === 'all' || selectedCategory === 'project') {
       projects.forEach((p) => {
         if (
           p.title.toLowerCase().includes(q) ||
           p.key.toLowerCase().includes(q) ||
-          p.summary.toLowerCase().includes(q)
+          p.summary.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q))
         ) {
           results.push({
             id: p.id,
             title: `[${p.key}] ${p.title}`,
-            subtitle: `Status: ${p.status} · ${p.progressPct}% complete`,
+            subtitle: `Status: ${p.status} · ${p.progressPct}% complete · ${p.summary.slice(0, 80)}`,
             category: 'project',
             targetWorkspace: 'projects',
             icon: FolderGit2,
@@ -158,18 +166,19 @@ export const GlobalSearchModal: React.FC = () => {
       });
     }
 
-    // Search Goals
+    // Search Goals (objective, definition of done, verification notes)
     if (selectedCategory === 'all' || selectedCategory === 'goal') {
       goals.forEach((g) => {
         if (
           g.objective.toLowerCase().includes(q) ||
           g.displayId.toLowerCase().includes(q) ||
-          g.definitionOfDone.toLowerCase().includes(q)
+          g.definitionOfDone.toLowerCase().includes(q) ||
+          (g.verificationNotes && g.verificationNotes.toLowerCase().includes(q))
         ) {
           results.push({
             id: g.id,
             title: `${g.displayId}: ${g.objective}`,
-            subtitle: `Atlas: ${g.verificationStatus.toUpperCase()} · ${g.progressPct}%`,
+            subtitle: `Status: ${g.status} · Atlas: ${g.verificationStatus.toUpperCase()} · ${g.progressPct}%`,
             category: 'goal',
             targetWorkspace: 'goals',
             icon: Target,
@@ -179,18 +188,20 @@ export const GlobalSearchModal: React.FC = () => {
       });
     }
 
-    // Search Decisions
+    // Search Decisions (title, context, rationale, options)
     if (selectedCategory === 'all' || selectedCategory === 'decision') {
       decisions.forEach((dec) => {
         if (
           dec.title.toLowerCase().includes(q) ||
           dec.displayId.toLowerCase().includes(q) ||
-          dec.context.toLowerCase().includes(q)
+          dec.context.toLowerCase().includes(q) ||
+          dec.rationale.toLowerCase().includes(q) ||
+          dec.optionsConsidered.some((o) => o.toLowerCase().includes(q))
         ) {
           results.push({
             id: dec.id,
             title: `${dec.displayId}: ${dec.title}`,
-            subtitle: `Authority: ${dec.authorityRequired} · Status: ${dec.status}`,
+            subtitle: `Authority: ${dec.authorityRequired} · Status: ${dec.status} · ${dec.context.slice(0, 80)}`,
             category: 'decision',
             targetWorkspace: 'decisions',
             icon: Scale,
@@ -200,24 +211,28 @@ export const GlobalSearchModal: React.FC = () => {
       });
     }
 
-    // Search Files
+    // Search Files (name, note, type)
     if (selectedCategory === 'all' || selectedCategory === 'file') {
       files.forEach((f) => {
-        if (f.name.toLowerCase().includes(q)) {
+        if (
+          f.name.toLowerCase().includes(q) ||
+          (f.note && f.note.toLowerCase().includes(q)) ||
+          (f.docType && f.docType.toLowerCase().includes(q))
+        ) {
           results.push({
             id: f.id,
             title: f.name,
-            subtitle: `Category: ${f.category} · ${(f.sizeBytes / 1024).toFixed(0)} KB`,
+            subtitle: `Category: ${f.category} · ${(f.sizeBytes / 1024).toFixed(0)} KB · ${f.note || f.mimeType}`,
             category: 'file',
-            targetWorkspace: 'files',
-            icon: FileText,
+            targetWorkspace: 'cortex_brain',
+            icon: HardDrive,
             badgeText: 'File',
           });
         }
       });
     }
 
-    return results.slice(0, 20);
+    return results.slice(0, 30);
   }, [query, selectedCategory, tasks, documents, agents, projects, goals, decisions, files]);
 
   if (!globalSearchOpen) return null;
@@ -238,7 +253,7 @@ export const GlobalSearchModal: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search across MA’AT Cortex OS (tasks, brain documents, agents, decisions)..."
+            placeholder="Search titles, summaries, tags, and body text across loaded nodes..."
             className="flex-1 bg-transparent text-text placeholder-text-muted text-sm focus:outline-none"
           />
           {query && (
@@ -263,6 +278,7 @@ export const GlobalSearchModal: React.FC = () => {
             { id: 'all', label: 'All Records' },
             { id: 'task', label: 'Tasks' },
             { id: 'brain', label: 'Brain Vault' },
+            { id: 'file', label: 'Files & Notes' },
             { id: 'agent', label: 'Agents' },
             { id: 'project', label: 'Projects' },
             { id: 'goal', label: 'Goals' },
@@ -285,12 +301,15 @@ export const GlobalSearchModal: React.FC = () => {
         {/* Results List */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {query.trim() === '' ? (
-            <div className="py-12 text-center text-xs text-text-muted">
-              Type keywords, document codes, task IDs, or agent names to search the organizational graph.
+            <div className="py-12 text-center text-xs text-text-muted space-y-1">
+              <p>Type keywords, document codes, task IDs, or text phrases.</p>
+              <p className="text-[11px] text-text-muted/70">
+                Searches all titles and full markdown / description body text.
+              </p>
             </div>
           ) : searchResults.length === 0 ? (
             <div className="py-12 text-center text-xs text-text-muted">
-              No organizational records matching "{query}".
+              No loaded records matching "{query}".
             </div>
           ) : (
             searchResults.map((res) => {
@@ -327,10 +346,13 @@ export const GlobalSearchModal: React.FC = () => {
           )}
         </div>
 
-        {/* Footer shortcuts */}
-        <div className="px-4 py-2 bg-surface-2/80 border-t border-border text-[11px] text-text-muted flex items-center justify-between">
-          <span>Instant jump to workspace</span>
-          <span className="font-mono text-[10px] text-primary/80">MA’AT CORTEX BRAIN INDEX</span>
+        {/* Footer info: noting limitation that search searches loaded in-memory graph */}
+        <div className="px-4 py-2 bg-surface-2/80 border-t border-border text-[11px] text-text-muted flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 text-text-muted">
+            <Info className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span>Searches loaded in-memory graph (titles + full body text).</span>
+          </div>
+          <span className="font-mono text-[10px] text-primary/80">MA’AT GRAPH SEARCH</span>
         </div>
       </div>
     </div>

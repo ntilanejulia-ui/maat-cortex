@@ -62,14 +62,18 @@ export const CommunicationsWorkspace: React.FC = () => {
     return comms.find((m) => m.id === selectedMessageId) || filteredComms[0] || null;
   }, [comms, selectedMessageId, filteredComms]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !body.trim()) return;
 
     const targetAgent = agents.find((a) => a.id === toRecipientId);
+    const recipientKey = toRecipientId === 'all' ? 'all' : (targetAgent?.handle || targetAgent?.name || toRecipientId);
     const recipientName = toRecipientId === 'all' ? 'All Organizational Nodes' : (targetAgent?.name || 'Nexus Prime');
 
-    const created = sendCommsMessage({
+    // Strict SwarmHive Envelope Format
+    const envelopeBody = `TO: ${recipientKey}\nINTENT: ${intent}\nSUBJECT: ${subject.trim()}\nMESSAGE: ${body.trim()}`;
+
+    const created = await sendCommsMessage({
       senderId: currentUser.id,
       senderName: currentUser.name,
       senderType: 'human',
@@ -77,8 +81,8 @@ export const CommunicationsWorkspace: React.FC = () => {
       recipientName,
       recipientType: toRecipientId === 'all' ? 'all' : (targetAgent ? 'agent' : 'prime'),
       intent,
-      subject,
-      body,
+      subject: subject.trim(),
+      body: envelopeBody,
       scope,
       messageType,
       relatedTaskId: relatedTaskId || undefined,
@@ -89,6 +93,12 @@ export const CommunicationsWorkspace: React.FC = () => {
     setIsComposing(false);
     setSubject('');
     setBody('');
+  };
+
+  const applyTemplate = (templateIntent: CommsIntent, sampleSubject: string, sampleBody: string) => {
+    setIntent(templateIntent);
+    setSubject(sampleSubject);
+    setBody(sampleBody);
   };
 
   const handleSelectMessage = (msg: CommsMessage) => {
@@ -356,9 +366,53 @@ export const CommunicationsWorkspace: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-text-muted mb-1">
-                  STRUCTURED MESSAGE BODY
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-mono text-text-muted">
+                    MESSAGE CONTENT
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[10px] text-text-muted">Templates:</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyTemplate(
+                          'INSTRUCT',
+                          'Execute Priority Task Directive',
+                          'Proceed with immediate execution under established governance limits. Provide evidence upon completion.'
+                        )
+                      }
+                      className="px-1.5 py-0.5 rounded text-[10px] bg-surface-2 hover:bg-surface text-text-muted hover:text-text border border-border"
+                    >
+                      Directive
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyTemplate(
+                          'ASK',
+                          'Query Status & Proof of Execution',
+                          'Please report latest checkpoint status, blockers encountered, and link verification artifacts.'
+                        )
+                      }
+                      className="px-1.5 py-0.5 rounded text-[10px] bg-surface-2 hover:bg-surface text-text-muted hover:text-text border border-border"
+                    >
+                      Status Query
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyTemplate(
+                          'CONSULT',
+                          'Architectural Design Consultation',
+                          'Requesting review and recommendation on graph schema alignment and permission boundaries.'
+                        )
+                      }
+                      className="px-1.5 py-0.5 rounded text-[10px] bg-surface-2 hover:bg-surface text-text-muted hover:text-text border border-border"
+                    >
+                      Consult
+                    </button>
+                  </div>
+                </div>
                 <textarea
                   rows={4}
                   required
@@ -367,6 +421,9 @@ export const CommunicationsWorkspace: React.FC = () => {
                   placeholder="Detail instructions, evidence requests, or situational context..."
                   className="w-full bg-surface-2 border border-border rounded-lg p-2.5 text-xs text-text focus:outline-none focus:border-primary"
                 />
+                <p className="text-[10px] font-mono text-text-muted mt-1">
+                  Saved automatically in SwarmHive envelope: TO, INTENT, SUBJECT, MESSAGE.
+                </p>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">

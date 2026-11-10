@@ -1,10 +1,17 @@
 /**
- * MA’AT Cortex OS - Central Unified Store & Relational State Manager
- * Persists to localStorage, provides reactive updates across all 15 workspaces,
- * supports entity cross-linking, audit logging, and safe workflow simulation.
+ * MA’AT Cortex OS - Unified Graph Store & Supabase Relational State Manager
+ * Replaces localStorage with Supabase graph nodes and edges.
+ * Only theme preference and Supabase session are persisted locally.
  */
 
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  ReactNode,
+} from 'react';
 import {
   WorkspaceId,
   User,
@@ -27,40 +34,40 @@ import {
   TaskStatus,
   BlockerCategory,
   AtlasVerificationStatus,
+  CloudSyncStatus,
+  EdgeRelName,
 } from '../types';
+import { INITIAL_AGENTS } from '../data/initialData';
 import {
-  CURRENT_USER,
-  INITIAL_AGENTS,
-  INITIAL_SCOPES,
-  INITIAL_PROJECTS,
-  INITIAL_TASKS,
-  INITIAL_GOALS,
-  INITIAL_COMMS,
-  INITIAL_DOCUMENTS,
-  INITIAL_DECISIONS,
-  INITIAL_WORKFLOWS,
-  INITIAL_WORKFLOW_RUNS,
-  INITIAL_INTEGRATIONS,
-  INITIAL_FILES,
-  INITIAL_APPROVALS,
-  INITIAL_AUDIT_EVENTS,
-  DEMO_AGENTS,
-  DEMO_SCOPES,
-  DEMO_PROJECTS,
-  DEMO_TASKS,
-  DEMO_GOALS,
-  DEMO_COMMS,
-  DEMO_DOCUMENTS,
-  DEMO_DECISIONS,
-  DEMO_WORKFLOWS,
-  DEMO_WORKFLOW_RUNS,
-  DEMO_FILES,
-  DEMO_INTEGRATIONS,
-  DEMO_APPROVALS,
-} from '../data/initialData';
+  supabase,
+  isSupabaseConfigured,
+  fetchAllNodes,
+  fetchAllEdges,
+  upsertNode as dbUpsertNode,
+  deleteNode as dbDeleteNode,
+  upsertEdge as dbUpsertEdge,
+  deleteEdge as dbDeleteEdge,
+  insertAuditEntry,
+  fetchAuditEntries,
+  signOutUser,
+  CortexDbNode,
+  CortexDbEdge,
+} from '../lib/supabase';
+import { Session } from '@supabase/supabase-js';
 
 interface CortexStoreContextType {
+  // Session & User
+  session: Session | null;
   currentUser: User;
+  signOut: () => Promise<void>;
+
+  // Cloud status
+  cloudStatus: CloudSyncStatus;
+  cloudError: string | null;
+  lastSyncTime: string | null;
+  testCloudConnection: () => Promise<{ success: boolean; latencyMs: number; error?: string }>;
+
+  // UI state
   activeWorkspace: WorkspaceId;
   setActiveWorkspace: (id: WorkspaceId) => void;
   isDarkMode: boolean;
@@ -71,8 +78,8 @@ interface CortexStoreContextType {
   setGlobalSearchOpen: (open: boolean) => void;
   customLogoUrl: string | null;
   setCustomLogoUrl: (url: string | null) => void;
-  isDemoDataLoaded: boolean;
-  loadDemoData: () => void;
+  globalCaptureOpen: boolean;
+  setGlobalCaptureOpen: (open: boolean) => void;
 
   // Domain Collections
   agents: Agent[];
@@ -90,231 +97,617 @@ interface CortexStoreContextType {
   approvals: ApprovalRequest[];
   auditEvents: AuditEvent[];
 
-  // Mutators & Operations
-  addAgent: (agent: Omit<Agent, 'id' | 'createdAt' | 'lastActive'>) => Agent;
-  updateAgent: (id: string, updates: Partial<Agent>) => void;
-  archiveAgent: (id: string) => void;
-
-  addScope: (scope: Omit<AgentScope, 'id'>) => AgentScope;
-  updateScope: (id: string, updates: Partial<AgentScope>) => void;
-
-  addProject: (project: Omit<Project, 'id' | 'key'>) => Project;
-  updateProject: (id: string, updates: Partial<Project>) => void;
-  deleteProject: (id: string) => void;
-
-  addTask: (task: Omit<Task, 'id' | 'displayId' | 'createdAt' | 'updatedAt'>) => Task;
-  updateTask: (id: string, updates: Partial<Task>) => void;
-  updateTaskStatus: (id: string, status: TaskStatus) => void;
-  setTaskBlocker: (id: string, category: BlockerCategory, note?: string) => void;
-  deleteTask: (id: string) => void;
-
-  addGoal: (goal: Omit<Goal, 'id' | 'displayId' | 'createdAt'>) => Goal;
-  updateGoal: (id: string, updates: Partial<Goal>) => void;
-  verifyGoalWithAtlas: (id: string, status: AtlasVerificationStatus, notes: string) => void;
-
-  sendCommsMessage: (msg: Omit<CommsMessage, 'id' | 'timestamp' | 'read' | 'deliveryStatus'>) => CommsMessage;
-  markCommsRead: (id: string) => void;
-
-  addDocument: (doc: Omit<KnowledgeDocument, 'id' | 'displayCode' | 'createdAt' | 'updatedAt'>) => KnowledgeDocument;
-  updateDocument: (id: string, updates: Partial<KnowledgeDocument>) => void;
-  archiveDocument: (id: string) => void;
-
-  addDecision: (decision: Omit<DecisionRecord, 'id' | 'displayId' | 'createdAt'>) => DecisionRecord;
-  updateDecision: (id: string, updates: Partial<DecisionRecord>) => void;
-  approveDecision: (id: string, approvedBy: string) => void;
-
-  createWorkflow: (wf: Omit<WorkflowDefinition, 'id' | 'createdAt'>) => WorkflowDefinition;
-  startWorkflowRun: (workflowId: string, isSimulation?: boolean) => WorkflowRun;
-  advanceWorkflowStep: (runId: string) => void;
-  resolveWorkflowApproval: (runId: string, approved: boolean, approverName: string) => void;
-  cancelWorkflowRun: (runId: string) => void;
-
-  resolveApprovalRequest: (id: string, status: 'approved' | 'rejected', rationale?: string) => void;
-  testIntegration: (id: string) => void;
-  addFileRecord: (file: Omit<FileRecord, 'id' | 'uploadedAt'>) => FileRecord;
-  deleteFileRecord: (id: string) => void;
-
-  // Relationship Graph
+  // Graph state & mutators
   graphNodes: GraphNode[];
   graphEdges: GraphEdge[];
+  linkNodes: (src: string, rel: EdgeRelName | string, dst: string, data?: Record<string, any>) => Promise<void>;
+  unlinkNodes: (src: string, rel: string, dst: string) => Promise<void>;
 
-  // Data management
-  resetToSampleData: () => void;
-  clearToEmptyState: () => void;
+  // Agent Operations
+  addAgent: (agent: Omit<Agent, 'id' | 'createdAt' | 'lastActive'>) => Promise<Agent>;
+  updateAgent: (id: string, updates: Partial<Agent>) => Promise<void>;
+  archiveAgent: (id: string) => Promise<void>;
+  setAgentPresence: (id: string, status: Agent['status']) => Promise<void>;
+
+  // Scope Operations
+  addScope: (scope: Omit<AgentScope, 'id'>) => Promise<AgentScope>;
+  updateScope: (id: string, updates: Partial<AgentScope>) => Promise<void>;
+
+  // Project Operations
+  addProject: (project: Omit<Project, 'id' | 'key'>) => Promise<Project>;
+  updateProject: (id: string, updates: Partial<Project>) => Promise<void>;
+  deleteProject: (id: string) => Promise<void>;
+
+  // Task Operations
+  addTask: (task: Omit<Task, 'id' | 'displayId' | 'createdAt' | 'updatedAt'>) => Promise<Task>;
+  updateTask: (id: string, updates: Partial<Task>) => Promise<void>;
+  updateTaskStatus: (id: string, status: TaskStatus) => Promise<void>;
+  setTaskBlocker: (id: string, category: BlockerCategory, note?: string) => Promise<void>;
+  deleteTask: (id: string) => Promise<void>;
+
+  // Goal Operations
+  addGoal: (goal: Omit<Goal, 'id' | 'displayId' | 'createdAt'>) => Promise<Goal>;
+  updateGoal: (id: string, updates: Partial<Goal>) => Promise<void>;
+  verifyGoalWithAtlas: (id: string, status: AtlasVerificationStatus, notes: string) => Promise<void>;
+
+  // COMMS Operations
+  sendCommsMessage: (msg: Omit<CommsMessage, 'id' | 'timestamp' | 'read' | 'deliveryStatus'>) => Promise<CommsMessage>;
+  markCommsRead: (id: string) => Promise<void>;
+
+  // Brain Document Operations
+  addDocument: (doc: Omit<KnowledgeDocument, 'id' | 'displayCode' | 'createdAt' | 'updatedAt'>) => Promise<KnowledgeDocument>;
+  updateDocument: (id: string, updates: Partial<KnowledgeDocument>) => Promise<void>;
+  archiveDocument: (id: string) => Promise<void>;
+
+  // Decisions Operations
+  addDecision: (decision: Omit<DecisionRecord, 'id' | 'displayId' | 'createdAt'>) => Promise<DecisionRecord>;
+  updateDecision: (id: string, updates: Partial<DecisionRecord>) => Promise<void>;
+  approveDecision: (id: string, approvedBy: string) => Promise<void>;
+
+  // Workflow Operations
+  createWorkflow: (wf: Omit<WorkflowDefinition, 'id' | 'createdAt'>) => Promise<WorkflowDefinition>;
+  startWorkflowRun: (workflowId: string, isSimulation?: boolean) => Promise<WorkflowRun>;
+  advanceWorkflowStep: (runId: string) => Promise<void>;
+  resolveWorkflowApproval: (runId: string, approved: boolean, approverName: string) => Promise<void>;
+  cancelWorkflowRun: (runId: string) => Promise<void>;
+
+  // Approvals & Integrations & Files
+  resolveApprovalRequest: (id: string, status: 'approved' | 'rejected', rationale?: string) => Promise<void>;
+  testIntegration: (id: string) => Promise<void>;
+  addFileRecord: (file: Omit<FileRecord, 'id' | 'uploadedAt'>) => Promise<FileRecord>;
+  deleteFileRecord: (id: string) => Promise<void>;
+
+  // Batch import & exports
+  importRawNodesAndEdges: (
+    importedNodes: { id: string; type: string; title: string; status: string; data: Record<string, any> }[],
+    importedEdges?: { src: string; rel: string; dst: string; data?: Record<string, any> }[]
+  ) => Promise<{ importedCount: number; error?: string }>;
+  refreshData: () => Promise<void>;
   exportDatabaseJson: () => string;
 }
 
-const STORAGE_KEY = 'maat_cortex_os_v3';
-
 const CortexStoreContext = createContext<CortexStoreContextType | null>(null);
 
+// Helper to derive edges from an entity
+function extractEdgesFromEntity(type: string, entity: any): { src: string; rel: EdgeRelName; dst: string }[] {
+  const edges: { src: string; rel: EdgeRelName; dst: string }[] = [];
+  if (!entity || !entity.id) return edges;
+  const id = entity.id;
+
+  if (type === 'task') {
+    if (entity.projectId) edges.push({ src: id, rel: 'belongs_to', dst: entity.projectId });
+    if (entity.assigneeAgentId) edges.push({ src: id, rel: 'assigned_to', dst: entity.assigneeAgentId });
+    if (entity.assigneeUserId) edges.push({ src: id, rel: 'assigned_to', dst: entity.assigneeUserId });
+    if (entity.creatorId) edges.push({ src: id, rel: 'owned_by', dst: entity.creatorId });
+    if (entity.goalId) edges.push({ src: id, rel: 'depends_on', dst: entity.goalId });
+  } else if (type === 'goal') {
+    if (entity.projectId) edges.push({ src: id, rel: 'belongs_to', dst: entity.projectId });
+    if (entity.ownerId) edges.push({ src: id, rel: 'owned_by', dst: entity.ownerId });
+    if (Array.isArray(entity.assignedAgentIds)) {
+      entity.assignedAgentIds.forEach((agId: string) => {
+        edges.push({ src: id, rel: 'assigned_to', dst: agId });
+      });
+    }
+  } else if (type === 'project') {
+    if (entity.ownerId) edges.push({ src: id, rel: 'owned_by', dst: entity.ownerId });
+    if (Array.isArray(entity.participatingAgentIds)) {
+      entity.participatingAgentIds.forEach((agId: string) => {
+        edges.push({ src: agId, rel: 'relates_to', dst: id });
+      });
+    }
+  } else if (type === 'document') {
+    if (entity.ownerId) edges.push({ src: id, rel: 'owned_by', dst: entity.ownerId });
+    if (entity.supersedesId) edges.push({ src: id, rel: 'supersedes', dst: entity.supersedesId });
+    if (entity.correctsId) edges.push({ src: id, rel: 'corrects', dst: entity.correctsId });
+    if (entity.relatesToId) edges.push({ src: id, rel: 'relates_to', dst: entity.relatesToId });
+    if (Array.isArray(entity.linkedProjectIds)) {
+      entity.linkedProjectIds.forEach((pId: string) => edges.push({ src: id, rel: 'relates_to', dst: pId }));
+    }
+    if (Array.isArray(entity.linkedAgentIds)) {
+      entity.linkedAgentIds.forEach((aId: string) => edges.push({ src: id, rel: 'relates_to', dst: aId }));
+    }
+    if (Array.isArray(entity.linkedTaskIds)) {
+      entity.linkedTaskIds.forEach((tId: string) => edges.push({ src: id, rel: 'relates_to', dst: tId }));
+    }
+    if (Array.isArray(entity.linkedGoalIds)) {
+      entity.linkedGoalIds.forEach((gId: string) => edges.push({ src: id, rel: 'relates_to', dst: gId }));
+    }
+  } else if (type === 'decision') {
+    if (entity.ownerId) edges.push({ src: id, rel: 'owned_by', dst: entity.ownerId });
+    if (Array.isArray(entity.affectedProjectIds)) {
+      entity.affectedProjectIds.forEach((pId: string) => edges.push({ src: id, rel: 'relates_to', dst: pId }));
+    }
+    if (Array.isArray(entity.affectedAgentIds)) {
+      entity.affectedAgentIds.forEach((aId: string) => edges.push({ src: id, rel: 'relates_to', dst: aId }));
+    }
+  } else if (type === 'comms') {
+    if (entity.senderId) edges.push({ src: id, rel: 'owned_by', dst: entity.senderId });
+    if (entity.recipientId) edges.push({ src: id, rel: 'mentions', dst: entity.recipientId });
+    if (entity.relatedProjectId) edges.push({ src: id, rel: 'relates_to', dst: entity.relatedProjectId });
+    if (entity.relatedTaskId) edges.push({ src: id, rel: 'relates_to', dst: entity.relatedTaskId });
+    if (entity.relatedGoalId) edges.push({ src: id, rel: 'relates_to', dst: entity.relatedGoalId });
+  } else if (type === 'file') {
+    if (entity.ownerId) edges.push({ src: id, rel: 'owned_by', dst: entity.ownerId });
+    if (entity.linkedEntityId) edges.push({ src: id, rel: 'relates_to', dst: entity.linkedEntityId });
+  } else if (type === 'approval') {
+    if (entity.requesterId) edges.push({ src: id, rel: 'owned_by', dst: entity.requesterId });
+  } else if (type === 'agent') {
+    if (entity.parentAgentId) edges.push({ src: id, rel: 'derived_from', dst: entity.parentAgentId });
+    if (Array.isArray(entity.assignedScopes)) {
+      entity.assignedScopes.forEach((sId: string) => edges.push({ src: id, rel: 'belongs_to', dst: sId }));
+    }
+  }
+
+  return edges;
+}
+
 export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentUser] = useState<User>(CURRENT_USER);
+  // Session & User
+  const [session, setSession] = useState<Session | null>(null);
+  const [currentUser, setCurrentUser] = useState<User>({
+    id: 'owner',
+    name: 'Commander',
+    email: 'commander@maat.org',
+    role: 'owner',
+    title: 'Founder & Supreme Commander',
+    authorityLevel: 4,
+  });
+
+  // Cloud Sync Status
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('offline');
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
+
+  // UI state (theme preference is stored in localStorage)
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceId>('command_centre');
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    return localStorage.getItem('theme') !== 'light';
+  });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState<boolean>(false);
+  const [globalCaptureOpen, setGlobalCaptureOpen] = useState<boolean>(false);
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(null);
-  const [isDemoDataLoaded, setIsDemoDataLoaded] = useState<boolean>(() => {
-    return localStorage.getItem(`${STORAGE_KEY}_isDemoLoaded`) === 'true';
-  });
 
-  // Core Data
-  const [agents, setAgents] = useState<Agent[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_agents`);
-    return saved ? JSON.parse(saved) : INITIAL_AGENTS;
-  });
+  // In-memory domain collections
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [scopes, setScopes] = useState<AgentScope[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [comms, setComms] = useState<CommsMessage[]>([]);
+  const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
+  const [decisions, setDecisions] = useState<DecisionRecord[]>([]);
+  const [workflows, setWorkflows] = useState<WorkflowDefinition[]>([]);
+  const [workflowRuns, setWorkflowRuns] = useState<WorkflowRun[]>([]);
+  const [files, setFiles] = useState<FileRecord[]>([]);
+  const [integrations, setIntegrations] = useState<IntegrationRecord[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
 
-  const [scopes, setScopes] = useState<AgentScope[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_scopes`);
-    return saved ? JSON.parse(saved) : INITIAL_SCOPES;
-  });
+  // Raw Graph edges from database
+  const [storedEdges, setStoredEdges] = useState<CortexDbEdge[]>([]);
 
-  const [projects, setProjects] = useState<Project[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_projects`);
-    return saved ? JSON.parse(saved) : INITIAL_PROJECTS;
-  });
-
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_tasks`);
-    return saved ? JSON.parse(saved) : INITIAL_TASKS;
-  });
-
-  const [goals, setGoals] = useState<Goal[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_goals`);
-    return saved ? JSON.parse(saved) : INITIAL_GOALS;
-  });
-
-  const [comms, setComms] = useState<CommsMessage[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_comms`);
-    return saved ? JSON.parse(saved) : INITIAL_COMMS;
-  });
-
-  const [documents, setDocuments] = useState<KnowledgeDocument[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_documents`);
-    return saved ? JSON.parse(saved) : INITIAL_DOCUMENTS;
-  });
-
-  const [decisions, setDecisions] = useState<DecisionRecord[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_decisions`);
-    return saved ? JSON.parse(saved) : INITIAL_DECISIONS;
-  });
-
-  const [workflows, setWorkflows] = useState<WorkflowDefinition[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_workflows`);
-    return saved ? JSON.parse(saved) : INITIAL_WORKFLOWS;
-  });
-
-  const [workflowRuns, setWorkflowRuns] = useState<WorkflowRun[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_workflowRuns`);
-    return saved ? JSON.parse(saved) : INITIAL_WORKFLOW_RUNS;
-  });
-
-  const [files, setFiles] = useState<FileRecord[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_files`);
-    return saved ? JSON.parse(saved) : INITIAL_FILES;
-  });
-
-  const [integrations, setIntegrations] = useState<IntegrationRecord[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_integrations`);
-    return saved ? JSON.parse(saved) : INITIAL_INTEGRATIONS;
-  });
-
-  const [approvals, setApprovals] = useState<ApprovalRequest[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_approvals`);
-    return saved ? JSON.parse(saved) : INITIAL_APPROVALS;
-  });
-
-  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_audit`);
-    return saved ? JSON.parse(saved) : INITIAL_AUDIT_EVENTS;
-  });
-
-  // Sync to localStorage
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_agents`, JSON.stringify(agents));
-  }, [agents]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_scopes`, JSON.stringify(scopes));
-  }, [scopes]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_projects`, JSON.stringify(projects));
-  }, [projects]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_tasks`, JSON.stringify(tasks));
-  }, [tasks]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_goals`, JSON.stringify(goals));
-  }, [goals]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_comms`, JSON.stringify(comms));
-  }, [comms]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_documents`, JSON.stringify(documents));
-  }, [documents]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_decisions`, JSON.stringify(decisions));
-  }, [decisions]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_workflows`, JSON.stringify(workflows));
-  }, [workflows]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_workflowRuns`, JSON.stringify(workflowRuns));
-  }, [workflowRuns]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_files`, JSON.stringify(files));
-  }, [files]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_integrations`, JSON.stringify(integrations));
-  }, [integrations]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_approvals`, JSON.stringify(approvals));
-  }, [approvals]);
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_audit`, JSON.stringify(auditEvents));
-  }, [auditEvents]);
-
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_isDemoLoaded`, isDemoDataLoaded ? 'true' : 'false');
-  }, [isDemoDataLoaded]);
-
-  // Sync dark mode class
+  // Theme effect
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
     }
   }, [isDarkMode]);
 
   const toggleDarkMode = () => setIsDarkMode((prev) => !prev);
 
-  const logAuditEvent = (
-    action: string,
-    entityType: string,
-    entityId: string,
-    payloadSummary: string,
-    severity: 'info' | 'warning' | 'security' | 'critical' = 'info'
-  ) => {
-    const formattedAction = action.startsWith('[SIMULATED]') ? action : `[SIMULATED] ${action}`;
-    const newEvent: AuditEvent = {
-      id: `aud_${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      actorId: currentUser.id,
-      actorName: currentUser.name,
-      actorType: 'human',
-      action: formattedAction,
-      entityType,
-      entityId,
-      payloadSummary,
-      severity,
-      isSimulated: true,
+  // ============================================================================
+  // SUPABASE SESSION LISTENER
+  // ============================================================================
+  useEffect(() => {
+    if (!supabase) {
+      setCloudStatus('offline');
+      return;
+    }
+
+    // Check existing session
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      setSession(currentSession);
+      if (currentSession?.user) {
+        const userEmail = currentSession.user.email || 'commander@maat.org';
+        setCurrentUser({
+          id: currentSession.user.id,
+          name: userEmail.split('@')[0],
+          email: userEmail,
+          role: 'owner',
+          title: 'Founder & Supreme Commander',
+          authorityLevel: 4,
+        });
+        setCloudStatus('connected');
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+      if (newSession?.user) {
+        const userEmail = newSession.user.email || 'commander@maat.org';
+        setCurrentUser({
+          id: newSession.user.id,
+          name: userEmail.split('@')[0],
+          email: userEmail,
+          role: 'owner',
+          title: 'Founder & Supreme Commander',
+          authorityLevel: 4,
+        });
+        setCloudStatus('connected');
+      } else {
+        setCloudStatus('offline');
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
     };
-    setAuditEvents((prev) => [newEvent, ...prev]);
+  }, []);
+
+  // ============================================================================
+  // LOAD ALL NODES & EDGES ON SIGN-IN
+  // ============================================================================
+  const refreshData = useCallback(async () => {
+    if (!supabase || !session) return;
+
+    setCloudStatus('syncing');
+    setCloudError(null);
+
+    try {
+      const [nodesResult, edgesResult, auditResult] = await Promise.all([
+        fetchAllNodes(),
+        fetchAllEdges(),
+        fetchAuditEntries(100),
+      ]);
+
+      if (nodesResult.error) {
+        setCloudStatus('error');
+        setCloudError(nodesResult.error.message);
+        return;
+      }
+      if (edgesResult.error) {
+        setCloudStatus('error');
+        setCloudError(edgesResult.error.message);
+        return;
+      }
+
+      setStoredEdges(edgesResult.edges || []);
+
+      // Group nodes into domain arrays
+      const loadedAgents: Agent[] = [];
+      const loadedScopes: AgentScope[] = [];
+      const loadedProjects: Project[] = [];
+      const loadedTasks: Task[] = [];
+      const loadedGoals: Goal[] = [];
+      const loadedComms: CommsMessage[] = [];
+      const loadedDocs: KnowledgeDocument[] = [];
+      const loadedDecisions: DecisionRecord[] = [];
+      const loadedWorkflows: WorkflowDefinition[] = [];
+      const loadedWorkflowRuns: WorkflowRun[] = [];
+      const loadedFiles: FileRecord[] = [];
+      const loadedIntegrations: IntegrationRecord[] = [];
+      const loadedApprovals: ApprovalRequest[] = [];
+
+      nodesResult.nodes.forEach((n) => {
+        const payload = n.data || {};
+        switch (n.type) {
+          case 'agent':
+            loadedAgents.push(payload as Agent);
+            break;
+          case 'scope':
+            loadedScopes.push(payload as AgentScope);
+            break;
+          case 'project':
+            loadedProjects.push(payload as Project);
+            break;
+          case 'task':
+            loadedTasks.push(payload as Task);
+            break;
+          case 'goal':
+            loadedGoals.push(payload as Goal);
+            break;
+          case 'comms':
+            loadedComms.push(payload as CommsMessage);
+            break;
+          case 'document':
+            loadedDocs.push(payload as KnowledgeDocument);
+            break;
+          case 'decision':
+            loadedDecisions.push(payload as DecisionRecord);
+            break;
+          case 'workflow':
+            loadedWorkflows.push(payload as WorkflowDefinition);
+            break;
+          case 'workflow_run':
+            loadedWorkflowRuns.push(payload as WorkflowRun);
+            break;
+          case 'file':
+            loadedFiles.push(payload as FileRecord);
+            break;
+          case 'integration':
+            loadedIntegrations.push(payload as IntegrationRecord);
+            break;
+          case 'approval':
+            loadedApprovals.push(payload as ApprovalRequest);
+            break;
+        }
+      });
+
+      // First sign-in seeding: only if user has zero agent nodes
+      if (loadedAgents.length === 0) {
+        for (const defaultAg of INITIAL_AGENTS) {
+          await dbUpsertNode({
+            id: defaultAg.id,
+            type: 'agent',
+            title: defaultAg.name,
+            status: defaultAg.status,
+            data: defaultAg,
+          });
+          loadedAgents.push(defaultAg);
+        }
+        await insertAuditEntry({
+          actor: currentUser.email,
+          action: 'SEED_INITIAL_AGENTS',
+          detail: { count: INITIAL_AGENTS.length, note: 'Seeded initial unverified agent nodes' },
+        });
+      }
+
+      setAgents(loadedAgents);
+      setScopes(loadedScopes);
+      setProjects(loadedProjects);
+      setTasks(loadedTasks);
+      setGoals(loadedGoals);
+      setComms(loadedComms);
+      setDocuments(loadedDocs);
+      setDecisions(loadedDecisions);
+      setWorkflows(loadedWorkflows);
+      setWorkflowRuns(loadedWorkflowRuns);
+      setFiles(loadedFiles);
+      setIntegrations(loadedIntegrations);
+      setApprovals(loadedApprovals);
+
+      if (!auditResult.error) {
+        const formattedAudit: AuditEvent[] = auditResult.entries.map((a) => ({
+          id: `aud_${a.seq || Date.now()}`,
+          seq: a.seq,
+          timestamp: a.at || new Date().toISOString(),
+          actorId: a.actor,
+          actorName: a.actor,
+          actorType: 'human',
+          action: a.action,
+          payloadSummary: a.detail ? JSON.stringify(a.detail) : '',
+          detail: a.detail,
+        }));
+        setAuditEvents(formattedAudit);
+      }
+
+      setCloudStatus('connected');
+      setLastSyncTime(new Date().toLocaleTimeString());
+    } catch (err: any) {
+      setCloudStatus('error');
+      setCloudError(err?.message || 'Sync failed');
+    }
+  }, [session, currentUser.email]);
+
+  useEffect(() => {
+    if (session) {
+      refreshData();
+    }
+  }, [session, refreshData]);
+
+  // Sign out
+  const signOut = async () => {
+    if (currentUser.email) {
+      await insertAuditEntry({
+        actor: currentUser.email,
+        action: 'SIGN_OUT',
+        detail: { timestamp: new Date().toISOString() },
+      });
+    }
+    await signOutUser();
+    setSession(null);
+    setCloudStatus('offline');
+    setAgents([]);
+    setScopes([]);
+    setProjects([]);
+    setTasks([]);
+    setGoals([]);
+    setComms([]);
+    setDocuments([]);
+    setDecisions([]);
+    setWorkflows([]);
+    setWorkflowRuns([]);
+    setFiles([]);
+    setIntegrations([]);
+    setApprovals([]);
+    setAuditEvents([]);
+    setStoredEdges([]);
   };
 
-  // Agent Operations
-  const addAgent = (agentData: Omit<Agent, 'id' | 'createdAt' | 'lastActive'>): Agent => {
+  // Cloud connection test
+  const testCloudConnection = async (): Promise<{
+    success: boolean;
+    latencyMs: number;
+    error?: string;
+  }> => {
+    if (!supabase) {
+      return { success: false, latencyMs: 0, error: 'Supabase is not configured' };
+    }
+    const t0 = performance.now();
+    const { count, error } = await supabase
+      .from('cortex_nodes')
+      .select('id', { count: 'exact', head: true });
+    const latencyMs = Math.round(performance.now() - t0);
+
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error.message);
+      return { success: false, latencyMs, error: error.message };
+    }
+    setCloudStatus('connected');
+    setLastSyncTime(new Date().toLocaleTimeString());
+    return { success: true, latencyMs };
+  };
+
+  // Helper for write-through upsert of node + edges
+  const writeThroughNode = async (
+    type: string,
+    id: string,
+    title: string,
+    status: string,
+    data: Record<string, any>,
+    auditAction?: string
+  ) => {
+    setCloudStatus('syncing');
+    setCloudError(null);
+
+    // 1. Write node first
+    const { error: nodeError } = await dbUpsertNode({
+      id,
+      type,
+      title,
+      status,
+      data,
+    });
+
+    if (nodeError) {
+      setCloudStatus('error');
+      setCloudError(nodeError.message);
+      throw new Error(`Cloud write failed: ${nodeError.message}`);
+    }
+
+    // 2. Extract and write edges
+    const edges = extractEdgesFromEntity(type, data);
+    for (const edge of edges) {
+      await dbUpsertEdge({
+        src: edge.src,
+        rel: edge.rel,
+        dst: edge.dst,
+      });
+    }
+
+    // 3. Write audit row if requested
+    if (auditAction && currentUser.email) {
+      await insertAuditEntry({
+        actor: currentUser.email,
+        action: auditAction,
+        detail: { id, type, title },
+      });
+    }
+
+    setCloudStatus('connected');
+    setLastSyncTime(new Date().toLocaleTimeString());
+  };
+
+  // Helper for write-through delete
+  const writeThroughDelete = async (id: string, type: string, auditAction?: string) => {
+    setCloudStatus('syncing');
+    setCloudError(null);
+
+    const { error } = await dbDeleteNode(id);
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error.message);
+      throw new Error(`Cloud delete failed: ${error.message}`);
+    }
+
+    if (auditAction && currentUser.email) {
+      await insertAuditEntry({
+        actor: currentUser.email,
+        action: auditAction,
+        detail: { id, type },
+      });
+    }
+
+    setCloudStatus('connected');
+    setLastSyncTime(new Date().toLocaleTimeString());
+  };
+
+  // ============================================================================
+  // GRAPH EDGES & LINKING
+  // ============================================================================
+  const linkNodes = async (
+    src: string,
+    rel: EdgeRelName | string,
+    dst: string,
+    data?: Record<string, any>
+  ) => {
+    setCloudStatus('syncing');
+    const { error } = await dbUpsertEdge({ src, rel, dst, data });
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error.message);
+      throw new Error(error.message);
+    }
+    setStoredEdges((prev) => [
+      ...prev.filter((e) => !(e.src === src && e.rel === rel && e.dst === dst)),
+      { src, rel, dst, data },
+    ]);
+    if (currentUser.email) {
+      await insertAuditEntry({
+        actor: currentUser.email,
+        action: 'LINK_NODES',
+        detail: { src, rel, dst },
+      });
+    }
+    setCloudStatus('connected');
+  };
+
+  const unlinkNodes = async (src: string, rel: string, dst: string) => {
+    setCloudStatus('syncing');
+    const { error } = await dbDeleteEdge(src, rel, dst);
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error.message);
+      throw new Error(error.message);
+    }
+    setStoredEdges((prev) => prev.filter((e) => !(e.src === src && e.rel === rel && e.dst === dst)));
+    if (currentUser.email) {
+      await insertAuditEntry({
+        actor: currentUser.email,
+        action: 'UNLINK_NODES',
+        detail: { src, rel, dst },
+      });
+    }
+    setCloudStatus('connected');
+  };
+
+  // Derive GraphNodes and GraphEdges for Knowledge Graph workspace
+  const graphNodes: GraphNode[] = [
+    { id: currentUser.id, label: currentUser.email, type: 'owner', status: 'online' },
+    ...agents.map((a) => ({ id: a.id, label: a.name, type: 'agent', status: a.status })),
+    ...projects.map((p) => ({ id: p.id, label: p.title, type: 'project', status: p.status })),
+    ...tasks.map((t) => ({ id: t.id, label: `${t.displayId}: ${t.title}`, type: 'task', status: t.status })),
+    ...goals.map((g) => ({ id: g.id, label: `${g.displayId}: ${g.objective}`, type: 'goal', status: g.status })),
+    ...documents.map((d) => ({ id: d.id, label: d.title, type: 'document', status: d.status, category: d.category })),
+    ...decisions.map((dec) => ({ id: dec.id, label: dec.title, type: 'decision', status: dec.status })),
+    ...files.map((f) => ({ id: f.id, label: f.name, type: 'file', status: f.status })),
+  ];
+
+  const graphEdges: GraphEdge[] = storedEdges.map((e, idx) => ({
+    id: `e_${idx}_${e.src}_${e.rel}_${e.dst}`,
+    src: e.src,
+    rel: e.rel,
+    dst: e.dst,
+    source: e.src,
+    target: e.dst,
+    predicate: e.rel,
+    data: e.data,
+  }));
+
+  // ============================================================================
+  // DOMAIN MUTATORS (WRITE-THROUGH)
+  // ============================================================================
+
+  // Agents
+  const addAgent = async (agentData: Omit<Agent, 'id' | 'createdAt' | 'lastActive'>): Promise<Agent> => {
     const newAgent: Agent = {
       ...agentData,
       id: `agt_${Date.now()}`,
@@ -322,37 +715,82 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       lastActive: 'Just registered',
     };
     setAgents((prev) => [...prev, newAgent]);
-    logAuditEvent('CREATE_AGENT', 'Agent', newAgent.id, `Registered node ${newAgent.name} (${newAgent.role})`);
+    try {
+      await writeThroughNode('agent', newAgent.id, newAgent.name, newAgent.status, newAgent, 'CREATE_AGENT');
+    } catch (e) {
+      setAgents((prev) => prev.filter((a) => a.id !== newAgent.id));
+      throw e;
+    }
     return newAgent;
   };
 
-  const updateAgent = (id: string, updates: Partial<Agent>) => {
-    setAgents((prev) => prev.map((a) => (a.id === id ? { ...a, ...updates } : a)));
-    logAuditEvent('UPDATE_AGENT', 'Agent', id, `Updated agent parameters for ${id}`);
+  const updateAgent = async (id: string, updates: Partial<Agent>) => {
+    const prevAgents = [...agents];
+    const target = agents.find((a) => a.id === id);
+    if (!target) return;
+    const updated = { ...target, ...updates };
+
+    setAgents((prev) => prev.map((a) => (a.id === id ? updated : a)));
+    try {
+      await writeThroughNode('agent', id, updated.name, updated.status, updated, 'UPDATE_AGENT');
+    } catch (e) {
+      setAgents(prevAgents);
+      throw e;
+    }
   };
 
-  const archiveAgent = (id: string) => {
+  const archiveAgent = async (id: string) => {
+    const prevAgents = [...agents];
     setAgents((prev) => prev.filter((a) => a.id !== id));
-    logAuditEvent('ARCHIVE_AGENT', 'Agent', id, `Archived node ${id}`, 'warning');
+    try {
+      await writeThroughDelete(id, 'agent', 'ARCHIVE_AGENT');
+    } catch (e) {
+      setAgents(prevAgents);
+      throw e;
+    }
   };
 
-  // Scope Operations
-  const addScope = (scopeData: Omit<AgentScope, 'id'>): AgentScope => {
+  const setAgentPresence = async (id: string, status: Agent['status']) => {
+    const target = agents.find((a) => a.id === id);
+    if (!target) return;
+    await updateAgent(id, {
+      status,
+      presenceSetAt: new Date().toISOString(),
+    });
+  };
+
+  // Scopes
+  const addScope = async (scopeData: Omit<AgentScope, 'id'>): Promise<AgentScope> => {
     const newScope: AgentScope = {
       ...scopeData,
       id: `scope_${Date.now()}`,
     };
     setScopes((prev) => [...prev, newScope]);
-    logAuditEvent('CREATE_SCOPE', 'AgentScope', newScope.id, `Created scope ${newScope.name}`);
+    try {
+      await writeThroughNode('scope', newScope.id, newScope.name, 'active', newScope, 'CREATE_SCOPE');
+    } catch (e) {
+      setScopes((prev) => prev.filter((s) => s.id !== newScope.id));
+      throw e;
+    }
     return newScope;
   };
 
-  const updateScope = (id: string, updates: Partial<AgentScope>) => {
-    setScopes((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+  const updateScope = async (id: string, updates: Partial<AgentScope>) => {
+    const prev = [...scopes];
+    const target = scopes.find((s) => s.id === id);
+    if (!target) return;
+    const updated = { ...target, ...updates };
+    setScopes((p) => p.map((s) => (s.id === id ? updated : s)));
+    try {
+      await writeThroughNode('scope', id, updated.name, 'active', updated, 'UPDATE_SCOPE');
+    } catch (e) {
+      setScopes(prev);
+      throw e;
+    }
   };
 
-  // Project Operations
-  const addProject = (projectData: Omit<Project, 'id' | 'key'>): Project => {
+  // Projects
+  const addProject = async (projectData: Omit<Project, 'id' | 'key'>): Promise<Project> => {
     const key = `PRJ-${Math.floor(100 + Math.random() * 900)}`;
     const newProject: Project = {
       ...projectData,
@@ -360,22 +798,42 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       key,
     };
     setProjects((prev) => [newProject, ...prev]);
-    logAuditEvent('CREATE_PROJECT', 'Project', newProject.id, `Created project ${newProject.title} [${key}]`);
+    try {
+      await writeThroughNode('project', newProject.id, newProject.title, newProject.status, newProject, 'CREATE_PROJECT');
+    } catch (e) {
+      setProjects((prev) => prev.filter((p) => p.id !== newProject.id));
+      throw e;
+    }
     return newProject;
   };
 
-  const updateProject = (id: string, updates: Partial<Project>) => {
-    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
-    logAuditEvent('UPDATE_PROJECT', 'Project', id, `Updated project ${id}`);
+  const updateProject = async (id: string, updates: Partial<Project>) => {
+    const prev = [...projects];
+    const target = projects.find((p) => p.id === id);
+    if (!target) return;
+    const updated = { ...target, ...updates };
+    setProjects((p) => p.map((x) => (x.id === id ? updated : x)));
+    try {
+      await writeThroughNode('project', id, updated.title, updated.status, updated, 'UPDATE_PROJECT');
+    } catch (e) {
+      setProjects(prev);
+      throw e;
+    }
   };
 
-  const deleteProject = (id: string) => {
-    setProjects((prev) => prev.filter((p) => p.id !== id));
-    logAuditEvent('DELETE_PROJECT', 'Project', id, `Removed project ${id}`, 'warning');
+  const deleteProject = async (id: string) => {
+    const prev = [...projects];
+    setProjects((p) => p.filter((x) => x.id !== id));
+    try {
+      await writeThroughDelete(id, 'project', 'DELETE_PROJECT');
+    } catch (e) {
+      setProjects(prev);
+      throw e;
+    }
   };
 
-  // Task Operations
-  const addTask = (taskData: Omit<Task, 'id' | 'displayId' | 'createdAt' | 'updatedAt'>): Task => {
+  // Tasks
+  const addTask = async (taskData: Omit<Task, 'id' | 'displayId' | 'createdAt' | 'updatedAt'>): Promise<Task> => {
     const displayId = `TSK-${tasks.length + 101}`;
     const now = new Date().toISOString();
     const newTask: Task = {
@@ -386,36 +844,54 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       updatedAt: now,
     };
     setTasks((prev) => [newTask, ...prev]);
-    logAuditEvent('CREATE_TASK', 'Task', newTask.id, `Created ${newTask.displayId}: ${newTask.title}`);
+    try {
+      await writeThroughNode('task', newTask.id, newTask.title, newTask.status, newTask, 'CREATE_TASK');
+    } catch (e) {
+      setTasks((prev) => prev.filter((t) => t.id !== newTask.id));
+      throw e;
+    }
     return newTask;
   };
 
-  const updateTask = (id: string, updates: Partial<Task>) => {
-    const now = new Date().toISOString();
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates, updatedAt: now } : t)));
-    logAuditEvent('UPDATE_TASK', 'Task', id, `Updated task ${id}`);
+  const updateTask = async (id: string, updates: Partial<Task>) => {
+    const prev = [...tasks];
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+    const updated = { ...target, ...updates, updatedAt: new Date().toISOString() };
+    setTasks((p) => p.map((t) => (t.id === id ? updated : t)));
+    try {
+      await writeThroughNode('task', id, updated.title, updated.status, updated, 'UPDATE_TASK');
+    } catch (e) {
+      setTasks(prev);
+      throw e;
+    }
   };
 
-  const updateTaskStatus = (id: string, status: TaskStatus) => {
-    updateTask(id, { status });
+  const updateTaskStatus = async (id: string, status: TaskStatus) => {
+    await updateTask(id, { status });
   };
 
-  const setTaskBlocker = (id: string, category: BlockerCategory, note?: string) => {
-    updateTask(id, {
+  const setTaskBlocker = async (id: string, category: BlockerCategory, note?: string) => {
+    await updateTask(id, {
       status: category ? 'blocked' : 'in_progress',
       blockerCategory: category,
       blockerNote: note || '',
     });
-    logAuditEvent('TASK_BLOCKER_CHANGED', 'Task', id, category ? `Task blocked: ${category}` : 'Task unblocked', category ? 'warning' : 'info');
   };
 
-  const deleteTask = (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
-    logAuditEvent('DELETE_TASK', 'Task', id, `Deleted task ${id}`);
+  const deleteTask = async (id: string) => {
+    const prev = [...tasks];
+    setTasks((p) => p.filter((t) => t.id !== id));
+    try {
+      await writeThroughDelete(id, 'task', 'DELETE_TASK');
+    } catch (e) {
+      setTasks(prev);
+      throw e;
+    }
   };
 
-  // Goal Operations
-  const addGoal = (goalData: Omit<Goal, 'id' | 'displayId' | 'createdAt'>): Goal => {
+  // Goals
+  const addGoal = async (goalData: Omit<Goal, 'id' | 'displayId' | 'createdAt'>): Promise<Goal> => {
     const displayId = `GOL-0${goals.length + 1}`;
     const newGoal: Goal = {
       ...goalData,
@@ -424,42 +900,46 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       createdAt: new Date().toISOString(),
     };
     setGoals((prev) => [newGoal, ...prev]);
-    logAuditEvent('CREATE_GOAL', 'Goal', newGoal.id, `Established execution mandate ${newGoal.displayId}`);
+    try {
+      await writeThroughNode('goal', newGoal.id, newGoal.objective, newGoal.status, newGoal, 'CREATE_GOAL');
+    } catch (e) {
+      setGoals((prev) => prev.filter((g) => g.id !== newGoal.id));
+      throw e;
+    }
     return newGoal;
   };
 
-  const updateGoal = (id: string, updates: Partial<Goal>) => {
-    setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, ...updates } : g)));
+  const updateGoal = async (id: string, updates: Partial<Goal>) => {
+    const prev = [...goals];
+    const target = goals.find((g) => g.id === id);
+    if (!target) return;
+    const updated = { ...target, ...updates };
+    setGoals((p) => p.map((g) => (g.id === id ? updated : g)));
+    try {
+      await writeThroughNode('goal', id, updated.objective, updated.status, updated, 'UPDATE_GOAL');
+    } catch (e) {
+      setGoals(prev);
+      throw e;
+    }
   };
 
-  const verifyGoalWithAtlas = (id: string, status: AtlasVerificationStatus, notes: string) => {
-    const now = new Date().toISOString();
-    setGoals((prev) =>
-      prev.map((g) =>
-        g.id === id
-          ? {
-              ...g,
-              verificationStatus: status,
-              verificationNotes: notes,
-              verifiedAt: now,
-              status: status === 'verified' ? 'completed' : g.status,
-            }
-          : g
-      )
-    );
-    logAuditEvent(
-      'ATLAS_INDEPENDENT_VERIFICATION',
-      'Goal',
-      id,
-      `Atlas verification verdict: ${status.toUpperCase()} - ${notes}`,
-      status === 'verified' ? 'info' : 'warning'
-    );
+  const verifyGoalWithAtlas = async (id: string, status: AtlasVerificationStatus, notes: string) => {
+    const target = goals.find((g) => g.id === id);
+    if (!target) return;
+    const updated = {
+      ...target,
+      verificationStatus: status,
+      verificationNotes: notes,
+      verifiedAt: new Date().toISOString(),
+      status: status === 'verified' ? ('completed' as const) : target.status,
+    };
+    await updateGoal(id, updated);
   };
 
-  // Communications Operations
-  const sendCommsMessage = (
+  // COMMS
+  const sendCommsMessage = async (
     msgData: Omit<CommsMessage, 'id' | 'timestamp' | 'read' | 'deliveryStatus'>
-  ): CommsMessage => {
+  ): Promise<CommsMessage> => {
     const newMsg: CommsMessage = {
       ...msgData,
       id: `comms_${Date.now()}`,
@@ -468,19 +948,31 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       deliveryStatus: 'delivered',
     };
     setComms((prev) => [newMsg, ...prev]);
-    logAuditEvent('SEND_COMMS', 'CommsMessage', newMsg.id, `[${newMsg.intent}] ${newMsg.subject} -> ${newMsg.recipientName}`);
+    try {
+      await writeThroughNode('comms', newMsg.id, newMsg.subject, 'delivered', newMsg, 'SEND_COMMS');
+    } catch (e) {
+      setComms((prev) => prev.filter((m) => m.id !== newMsg.id));
+      throw e;
+    }
     return newMsg;
   };
 
-  const markCommsRead = (id: string) => {
-    setComms((prev) => prev.map((m) => (m.id === id ? { ...m, ...readStateFix(m) } : m)));
+  const markCommsRead = async (id: string) => {
+    const target = comms.find((m) => m.id === id);
+    if (!target) return;
+    const updated = { ...target, read: true };
+    setComms((prev) => prev.map((m) => (m.id === id ? updated : m)));
+    try {
+      await writeThroughNode('comms', id, updated.subject, 'delivered', updated);
+    } catch {
+      // Non-fatal
+    }
   };
-  const readStateFix = (_m: CommsMessage) => ({ read: true });
 
-  // Knowledge Brain Operations
-  const addDocument = (
+  // Documents
+  const addDocument = async (
     docData: Omit<KnowledgeDocument, 'id' | 'displayCode' | 'createdAt' | 'updatedAt'>
-  ): KnowledgeDocument => {
+  ): Promise<KnowledgeDocument> => {
     const code = `DOC-${docData.category.toUpperCase().slice(0, 3)}-${Math.floor(10 + Math.random() * 90)}`;
     const now = new Date().toISOString();
     const newDoc: KnowledgeDocument = {
@@ -491,27 +983,42 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       updatedAt: now,
     };
     setDocuments((prev) => [newDoc, ...prev]);
-    logAuditEvent('CREATE_KNOWLEDGE_DOC', 'KnowledgeDocument', newDoc.id, `Added to Brain: ${newDoc.title} [${code}]`);
+    try {
+      await writeThroughNode('document', newDoc.id, newDoc.title, newDoc.status, newDoc, 'CREATE_DOCUMENT');
+    } catch (e) {
+      setDocuments((prev) => prev.filter((d) => d.id !== newDoc.id));
+      throw e;
+    }
     return newDoc;
   };
 
-  const updateDocument = (id: string, updates: Partial<KnowledgeDocument>) => {
-    const now = new Date().toISOString();
-    setDocuments((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, ...updates, version: d.version + 1, updatedAt: now } : d))
-    );
-    logAuditEvent('UPDATE_KNOWLEDGE_DOC', 'KnowledgeDocument', id, `Updated knowledge record ${id}`);
+  const updateDocument = async (id: string, updates: Partial<KnowledgeDocument>) => {
+    const prev = [...documents];
+    const target = documents.find((d) => d.id === id);
+    if (!target) return;
+    const updated = {
+      ...target,
+      ...updates,
+      version: target.version + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    setDocuments((p) => p.map((d) => (d.id === id ? updated : d)));
+    try {
+      await writeThroughNode('document', id, updated.title, updated.status, updated, 'UPDATE_DOCUMENT');
+    } catch (e) {
+      setDocuments(prev);
+      throw e;
+    }
   };
 
-  const archiveDocument = (id: string) => {
-    setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, status: 'archived' } : d)));
-    logAuditEvent('ARCHIVE_KNOWLEDGE_DOC', 'KnowledgeDocument', id, `Archived document ${id}`);
+  const archiveDocument = async (id: string) => {
+    await updateDocument(id, { status: 'archived' });
   };
 
-  // Decisions Operations
-  const addDecision = (
+  // Decisions
+  const addDecision = async (
     decData: Omit<DecisionRecord, 'id' | 'displayId' | 'createdAt'>
-  ): DecisionRecord => {
+  ): Promise<DecisionRecord> => {
     const displayId = `DEC-${new Date().getFullYear()}-0${decisions.length + 1}`;
     const newDecision: DecisionRecord = {
       ...decData,
@@ -520,40 +1027,58 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       createdAt: new Date().toISOString(),
     };
     setDecisions((prev) => [newDecision, ...prev]);
-    logAuditEvent('RECORD_DECISION', 'DecisionRecord', newDecision.id, `Proposed decision ${newDecision.displayId}: ${newDecision.title}`);
+    try {
+      await writeThroughNode('decision', newDecision.id, newDecision.title, newDecision.status, newDecision, 'CREATE_DECISION');
+    } catch (e) {
+      setDecisions((prev) => prev.filter((d) => d.id !== newDecision.id));
+      throw e;
+    }
     return newDecision;
   };
 
-  const updateDecision = (id: string, updates: Partial<DecisionRecord>) => {
-    setDecisions((prev) => prev.map((d) => (d.id === id ? { ...d, ...updates } : d)));
+  const updateDecision = async (id: string, updates: Partial<DecisionRecord>) => {
+    const prev = [...decisions];
+    const target = decisions.find((d) => d.id === id);
+    if (!target) return;
+    const updated = { ...target, ...updates };
+    setDecisions((p) => p.map((d) => (d.id === id ? updated : d)));
+    try {
+      await writeThroughNode('decision', id, updated.title, updated.status, updated, 'UPDATE_DECISION');
+    } catch (e) {
+      setDecisions(prev);
+      throw e;
+    }
   };
 
-  const approveDecision = (id: string, approvedBy: string) => {
-    const now = new Date().toISOString();
-    setDecisions((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, status: 'approved', approvedBy, approvedAt: now } : d))
-    );
-    logAuditEvent('APPROVE_DECISION', 'DecisionRecord', id, `Decision approved by ${approvedBy}`, 'security');
+  const approveDecision = async (id: string, approvedBy: string) => {
+    await updateDecision(id, {
+      status: 'approved',
+      approvedBy,
+      approvedAt: new Date().toISOString(),
+    });
   };
 
-  // Workflow & Orchestration Engine (with safe simulation)
-  const createWorkflow = (
-    wfData: Omit<WorkflowDefinition, 'id' | 'createdAt'>
-  ): WorkflowDefinition => {
+  // Workflows
+  const createWorkflow = async (wfData: Omit<WorkflowDefinition, 'id' | 'createdAt'>): Promise<WorkflowDefinition> => {
     const newWf: WorkflowDefinition = {
       ...wfData,
       id: `wf_${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
     setWorkflows((prev) => [...prev, newWf]);
-    logAuditEvent('CREATE_WORKFLOW', 'WorkflowDefinition', newWf.id, `Created workflow definition: ${newWf.name}`);
+    try {
+      await writeThroughNode('workflow', newWf.id, newWf.name, 'active', newWf, 'CREATE_WORKFLOW');
+    } catch (e) {
+      setWorkflows((prev) => prev.filter((w) => w.id !== newWf.id));
+      throw e;
+    }
     return newWf;
   };
 
-  const startWorkflowRun = (workflowId: string, isSimulation = true): WorkflowRun => {
+  const startWorkflowRun = async (workflowId: string, isSimulation = true): Promise<WorkflowRun> => {
     const def = workflows.find((w) => w.id === workflowId) || workflows[0];
     const runId = `run_${Date.now()}`;
-    const initialSteps = def.steps.map((st, idx) => ({
+    const initialSteps = (def?.steps || []).map((st, idx) => ({
       id: `srun_${runId}_${idx}`,
       stepId: st.id,
       name: st.name,
@@ -567,9 +1092,9 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
     const newRun: WorkflowRun = {
       id: runId,
       workflowId,
-      name: `Run #${Math.floor(100 + Math.random() * 900)}: ${def.name}`,
+      name: `Run #${Math.floor(100 + Math.random() * 900)}: ${def?.name || 'Pipeline'}`,
       status: 'running',
-      initiatedBy: currentUser.name,
+      initiatedBy: currentUser.email,
       currentStepIndex: 0,
       steps: initialSteps,
       isSimulation,
@@ -578,374 +1103,280 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         {
           timestamp: new Date().toLocaleTimeString(),
           level: 'info',
-          message: `Workflow started by ${currentUser.name} [Simulation: ${isSimulation ? 'YES' : 'NO'}]`,
+          message: `Workflow started by ${currentUser.email} [Simulation: ${isSimulation ? 'YES' : 'NO'}]`,
         },
       ],
     };
 
     setWorkflowRuns((prev) => [newRun, ...prev]);
-    logAuditEvent('START_WORKFLOW_RUN', 'WorkflowRun', newRun.id, `Initiated execution ${newRun.name}`);
+    try {
+      await writeThroughNode('workflow_run', newRun.id, newRun.name, newRun.status, newRun, 'START_WORKFLOW_RUN');
+    } catch (e) {
+      setWorkflowRuns((prev) => prev.filter((r) => r.id !== newRun.id));
+      throw e;
+    }
     return newRun;
   };
 
-  const advanceWorkflowStep = (runId: string) => {
-    setWorkflowRuns((prev) =>
-      prev.map((run) => {
-        if (run.id !== runId) return run;
-        const currentIdx = run.currentStepIndex;
-        const currentStep = run.steps[currentIdx];
-        if (!currentStep) return run;
+  const advanceWorkflowStep = async (runId: string) => {
+    const run = workflowRuns.find((r) => r.id === runId);
+    if (!run) return;
+    const currentIdx = run.currentStepIndex;
+    const currentStep = run.steps[currentIdx];
+    if (!currentStep) return;
 
-        // If step requires approval and not approved, pause
-        if (currentStep.approvalGate?.required && !currentStep.approvalGate.approved) {
-          return {
-            ...run,
-            status: 'waiting_approval',
-            logs: [
-              ...run.logs,
-              {
-                timestamp: new Date().toLocaleTimeString(),
-                level: 'approval',
-                message: `Approval Gate halted step "${currentStep.name}". Awaiting Desmond commander sign-off.`,
-              },
-            ],
-          };
-        }
-
-        // Mark current completed
-        const updatedSteps = [...run.steps];
-        updatedSteps[currentIdx] = {
-          ...currentStep,
-          status: 'completed',
-          output: `Simulated output generated successfully. Evidence hash: #h${Math.floor(Math.random() * 999999)}`,
-          completedAt: new Date().toISOString(),
-        };
-
-        const nextIdx = currentIdx + 1;
-        const isFinished = nextIdx >= updatedSteps.length;
-
-        if (!isFinished) {
-          const nextStep = updatedSteps[nextIdx];
-          const nextRequiresApproval = nextStep.approvalGate?.required;
-
-          updatedSteps[nextIdx] = {
-            ...nextStep,
-            status: nextRequiresApproval ? 'waiting_approval' : 'running',
-            startedAt: new Date().toISOString(),
-          };
-
-          return {
-            ...run,
-            currentStepIndex: nextIdx,
-            status: nextRequiresApproval ? 'waiting_approval' : 'running',
-            steps: updatedSteps,
-            logs: [
-              ...run.logs,
-              {
-                timestamp: new Date().toLocaleTimeString(),
-                level: 'info',
-                message: `Completed step "${currentStep.name}". Progressed to step "${nextStep.name}".`,
-              },
-            ],
-          };
-        } else {
-          return {
-            ...run,
-            currentStepIndex: nextIdx,
-            status: 'completed',
-            completedAt: new Date().toISOString(),
-            steps: updatedSteps,
-            logs: [
-              ...run.logs,
-              {
-                timestamp: new Date().toLocaleTimeString(),
-                level: 'info',
-                message: `Workflow completed successfully. Final findings compiled.`,
-              },
-            ],
-          };
-        }
-      })
-    );
-  };
-
-  const resolveWorkflowApproval = (runId: string, approved: boolean, approverName: string) => {
-    setWorkflowRuns((prev) =>
-      prev.map((run) => {
-        if (run.id !== runId) return run;
-        const currentIdx = run.currentStepIndex;
-        const currentStep = run.steps[currentIdx];
-        if (!currentStep) return run;
-
-        const updatedSteps = [...run.steps];
-        updatedSteps[currentIdx] = {
-          ...currentStep,
-          status: approved ? 'running' : 'failed',
-          approvalGate: currentStep.approvalGate
-            ? {
-                ...currentStep.approvalGate,
-                approved,
-                approvedBy: approverName,
-                decidedAt: new Date().toISOString(),
-              }
-            : undefined,
-        };
-
-        const updatedLogs = [
+    if (currentStep.approvalGate?.required && !currentStep.approvalGate.approved) {
+      const updatedRun: WorkflowRun = {
+        ...run,
+        status: 'waiting_approval',
+        logs: [
           ...run.logs,
           {
             timestamp: new Date().toLocaleTimeString(),
-            level: (approved ? 'info' : 'error') as 'info' | 'error',
-            message: `Approval Gate ${approved ? 'APPROVED' : 'REJECTED'} by ${approverName} for step "${currentStep.name}".`,
+            level: 'approval',
+            message: `Approval Gate halted step "${currentStep.name}". Awaiting commander sign-off.`,
           },
-        ];
+        ],
+      };
+      setWorkflowRuns((prev) => prev.map((r) => (r.id === runId ? updatedRun : r)));
+      await writeThroughNode('workflow_run', runId, updatedRun.name, updatedRun.status, updatedRun);
+      return;
+    }
 
-        return {
-          ...run,
-          status: approved ? 'running' : 'failed',
-          steps: updatedSteps,
-          logs: updatedLogs,
-        };
-      })
-    );
+    const updatedSteps = [...run.steps];
+    updatedSteps[currentIdx] = {
+      ...currentStep,
+      status: 'completed',
+      output: `Simulated output generated. Verification token #v${Math.floor(Math.random() * 999999)}`,
+      completedAt: new Date().toISOString(),
+    };
 
-    logAuditEvent(
-      'WORKFLOW_APPROVAL_GATE',
-      'WorkflowRun',
-      runId,
-      `Commander ${approverName} resolved gate: ${approved ? 'APPROVED' : 'REJECTED'}`,
-      approved ? 'security' : 'warning'
-    );
+    const nextIdx = currentIdx + 1;
+    const isFinished = nextIdx >= updatedSteps.length;
+
+    let updatedRun: WorkflowRun;
+    if (!isFinished) {
+      const nextStep = updatedSteps[nextIdx];
+      const nextRequiresApproval = nextStep.approvalGate?.required;
+      updatedSteps[nextIdx] = {
+        ...nextStep,
+        status: nextRequiresApproval ? 'waiting_approval' : 'running',
+        startedAt: new Date().toISOString(),
+      };
+      updatedRun = {
+        ...run,
+        currentStepIndex: nextIdx,
+        status: nextRequiresApproval ? 'waiting_approval' : 'running',
+        steps: updatedSteps,
+        logs: [
+          ...run.logs,
+          {
+            timestamp: new Date().toLocaleTimeString(),
+            level: 'info',
+            message: `Completed step "${currentStep.name}". Progressed to "${nextStep.name}".`,
+          },
+        ],
+      };
+    } else {
+      updatedRun = {
+        ...run,
+        currentStepIndex: nextIdx,
+        status: 'completed',
+        completedAt: new Date().toISOString(),
+        steps: updatedSteps,
+        logs: [
+          ...run.logs,
+          {
+            timestamp: new Date().toLocaleTimeString(),
+            level: 'info',
+            message: `Workflow completed successfully.`,
+          },
+        ],
+      };
+    }
+
+    setWorkflowRuns((prev) => prev.map((r) => (r.id === runId ? updatedRun : r)));
+    await writeThroughNode('workflow_run', runId, updatedRun.name, updatedRun.status, updatedRun);
   };
 
-  const cancelWorkflowRun = (runId: string) => {
-    setWorkflowRuns((prev) =>
-      prev.map((run) =>
-        run.id === runId
-          ? {
-              ...run,
-              status: 'failed',
-              logs: [
-                ...run.logs,
-                { timestamp: new Date().toLocaleTimeString(), level: 'warn', message: 'Workflow aborted by commander.' },
-              ],
-            }
-          : run
-      )
-    );
-    logAuditEvent('CANCEL_WORKFLOW', 'WorkflowRun', runId, 'Halted workflow execution manually', 'warning');
+  const resolveWorkflowApproval = async (runId: string, approved: boolean, approverName: string) => {
+    const run = workflowRuns.find((r) => r.id === runId);
+    if (!run) return;
+    const currentIdx = run.currentStepIndex;
+    const currentStep = run.steps[currentIdx];
+    if (!currentStep) return;
+
+    const updatedSteps = [...run.steps];
+    updatedSteps[currentIdx] = {
+      ...currentStep,
+      status: approved ? 'running' : 'failed',
+      approvalGate: currentStep.approvalGate
+        ? {
+            ...currentStep.approvalGate,
+            approved,
+            approvedBy: approverName,
+            decidedAt: new Date().toISOString(),
+          }
+        : undefined,
+    };
+
+    const updatedRun: WorkflowRun = {
+      ...run,
+      status: approved ? 'running' : 'failed',
+      steps: updatedSteps,
+      logs: [
+        ...run.logs,
+        {
+          timestamp: new Date().toLocaleTimeString(),
+          level: approved ? 'info' : 'error',
+          message: `Approval Gate ${approved ? 'APPROVED' : 'REJECTED'} by ${approverName} for "${currentStep.name}".`,
+        },
+      ],
+    };
+
+    setWorkflowRuns((prev) => prev.map((r) => (r.id === runId ? updatedRun : r)));
+    await writeThroughNode('workflow_run', runId, updatedRun.name, updatedRun.status, updatedRun, 'RESOLVE_WORKFLOW_APPROVAL');
   };
 
-  // Approvals Register
-  const resolveApprovalRequest = (id: string, status: 'approved' | 'rejected', rationale?: string) => {
-    const now = new Date().toISOString();
+  const cancelWorkflowRun = async (runId: string) => {
+    const run = workflowRuns.find((r) => r.id === runId);
+    if (!run) return;
+    const updatedRun: WorkflowRun = {
+      ...run,
+      status: 'failed',
+      logs: [
+        ...run.logs,
+        { timestamp: new Date().toLocaleTimeString(), level: 'warn', message: 'Workflow aborted manually.' },
+      ],
+    };
+    setWorkflowRuns((prev) => prev.map((r) => (r.id === runId ? updatedRun : r)));
+    await writeThroughNode('workflow_run', runId, updatedRun.name, updatedRun.status, updatedRun, 'CANCEL_WORKFLOW');
+  };
+
+  // Approvals
+  const resolveApprovalRequest = async (id: string, status: 'approved' | 'rejected', rationale?: string) => {
+    const target = approvals.find((a) => a.id === id);
+    if (!target) return;
     const isCredentialGate = id === 'appr_002';
     const effectiveRationale = isCredentialGate
       ? 'Not implemented. Secrets will be stored server-side only (AI Studio Secrets). Nothing is stored here.'
       : rationale;
 
-    setApprovals((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              status,
-              decidedAt: now,
-              decidedBy: currentUser.name,
-              rationale: effectiveRationale,
-            }
-          : a
-      )
-    );
+    const updated: ApprovalRequest = {
+      ...target,
+      status,
+      decidedAt: new Date().toISOString(),
+      decidedBy: currentUser.email,
+      rationale: effectiveRationale,
+    };
 
-    logAuditEvent(
-      'RESOLVE_APPROVAL',
-      'ApprovalRequest',
-      id,
-      isCredentialGate
-        ? `[SIMULATED] Credential gate marked ${status.toUpperCase()} in UI. Not implemented. Secrets will be stored server-side only (AI Studio Secrets). Nothing is stored here.`
-        : `Action ${status.toUpperCase()} by ${currentUser.name}. Rationale: ${rationale || 'N/A'}`,
-      'security'
-    );
+    setApprovals((prev) => prev.map((a) => (a.id === id ? updated : a)));
+    await writeThroughNode('approval', id, updated.title, updated.status, updated, 'RESOLVE_APPROVAL');
   };
 
-  // Integration Health Test
-  const testIntegration = (id: string) => {
-    const now = new Date().toISOString();
-    setIntegrations((prev) =>
-      prev.map((int) => {
-        if (int.id !== id) return int;
-        const newStatus = int.status === 'unconfigured' ? 'unconfigured' : 'connected';
-        return {
-          ...int,
-          status: newStatus,
-          lastHealthCheck: now,
-        };
-      })
-    );
-    logAuditEvent('HEALTH_CHECK_INTEGRATION', 'IntegrationRecord', id, `Executed health prober on integration ${id}`);
+  // Integrations
+  const testIntegration = async (id: string) => {
+    const target = integrations.find((i) => i.id === id);
+    if (!target) return;
+    const updated: IntegrationRecord = {
+      ...target,
+      status: target.status === 'unconfigured' ? 'unconfigured' : 'connected',
+      lastHealthCheck: new Date().toISOString(),
+    };
+    setIntegrations((prev) => prev.map((i) => (i.id === id ? updated : i)));
+    await writeThroughNode('integration', id, updated.name, updated.status, updated, 'TEST_INTEGRATION');
   };
 
   // Files
-  const addFileRecord = (fileData: Omit<FileRecord, 'id' | 'uploadedAt'>): FileRecord => {
+  const addFileRecord = async (fileData: Omit<FileRecord, 'id' | 'uploadedAt'>): Promise<FileRecord> => {
     const newFile: FileRecord = {
       ...fileData,
       id: `fil_${Date.now()}`,
       uploadedAt: new Date().toISOString(),
     };
     setFiles((prev) => [newFile, ...prev]);
-    logAuditEvent('UPLOAD_FILE', 'FileRecord', newFile.id, `Uploaded ${newFile.name} (${newFile.category})`);
+    try {
+      await writeThroughNode('file', newFile.id, newFile.name, 'uploaded', newFile, 'UPLOAD_FILE');
+    } catch (e) {
+      setFiles((prev) => prev.filter((f) => f.id !== newFile.id));
+      throw e;
+    }
     return newFile;
   };
 
-  const deleteFileRecord = (id: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
-    logAuditEvent('DELETE_FILE', 'FileRecord', id, `Removed file record ${id}`);
+  const deleteFileRecord = async (id: string) => {
+    const prev = [...files];
+    setFiles((p) => p.filter((f) => f.id !== id));
+    try {
+      await writeThroughDelete(id, 'file', 'DELETE_FILE');
+    } catch (e) {
+      setFiles(prev);
+      throw e;
+    }
   };
 
-  // Dynamic Relationship Graph Generator
-  const { graphNodes, graphEdges } = useMemo(() => {
-    const nodes: GraphNode[] = [];
-    const edges: GraphEdge[] = [];
-
-    // User / Desmond node
-    nodes.push({ id: currentUser.id, label: `${currentUser.name} (Owner)`, type: 'agent', status: 'online' });
-
-    // Agents
-    agents.forEach((ag) => {
-      nodes.push({ id: ag.id, label: ag.name, type: 'agent', status: ag.status });
-      if (ag.id === 'agt_nexus_prime') {
-        edges.push({ id: `e_${currentUser.id}_${ag.id}`, source: currentUser.id, target: ag.id, predicate: 'coordinates' });
+  // Batch Import Raw Nodes
+  const importRawNodesAndEdges = async (
+    importedNodes: { id: string; type: string; title: string; status: string; data: Record<string, any> }[],
+    importedEdges: { src: string; rel: string; dst: string; data?: Record<string, any> }[] = []
+  ): Promise<{ importedCount: number; error?: string }> => {
+    setCloudStatus('syncing');
+    let count = 0;
+    try {
+      for (const node of importedNodes) {
+        await dbUpsertNode(node);
+        count++;
       }
-      if (ag.parentAgentId) {
-        edges.push({ id: `e_${ag.parentAgentId}_${ag.id}`, source: ag.parentAgentId, target: ag.id, predicate: 'coordinates' });
+      for (const edge of importedEdges) {
+        await dbUpsertEdge(edge);
       }
-    });
-
-    // Scopes
-    scopes.forEach((sc) => {
-      nodes.push({ id: sc.id, label: sc.name, type: 'scope' });
-      if (sc.leadPrimeId) {
-        edges.push({ id: `e_${sc.leadPrimeId}_${sc.id}`, source: sc.leadPrimeId, target: sc.id, predicate: 'governs' });
+      if (currentUser.email) {
+        await insertAuditEntry({
+          actor: currentUser.email,
+          action: 'BATCH_IMPORT',
+          detail: { importedNodesCount: count, importedEdgesCount: importedEdges.length },
+        });
       }
-    });
-
-    // Projects
-    projects.forEach((pj) => {
-      nodes.push({ id: pj.id, label: `${pj.key}: ${pj.title}`, type: 'project', status: pj.status });
-      edges.push({ id: `e_${pj.ownerId}_${pj.id}`, source: pj.ownerId, target: pj.id, predicate: 'owns' });
-      pj.participatingAgentIds.forEach((agId) => {
-        edges.push({ id: `e_${agId}_${pj.id}`, source: agId, target: pj.id, predicate: 'implements' });
-      });
-    });
-
-    // Tasks
-    tasks.slice(0, 10).forEach((tk) => {
-      nodes.push({ id: tk.id, label: `${tk.displayId}: ${tk.title}`, type: 'task', status: tk.status });
-      if (tk.projectId) {
-        edges.push({ id: `e_${tk.id}_${tk.projectId}`, source: tk.id, target: tk.projectId, predicate: 'depends_on' });
-      }
-      if (tk.assigneeAgentId) {
-        edges.push({ id: `e_${tk.assigneeAgentId}_${tk.id}`, source: tk.assigneeAgentId, target: tk.id, predicate: 'assigned_to' });
-      }
-    });
-
-    // Goals
-    goals.forEach((gl) => {
-      nodes.push({ id: gl.id, label: `${gl.displayId}: ${gl.objective}`, type: 'goal', status: gl.status });
-      if (gl.projectId) {
-        edges.push({ id: `e_${gl.id}_${gl.projectId}`, source: gl.id, target: gl.projectId, predicate: 'references' });
-      }
-      gl.assignedAgentIds.forEach((agId) => {
-        edges.push({ id: `e_${agId}_${gl.id}`, source: agId, target: gl.id, predicate: 'implements' });
-      });
-    });
-
-    // Documents
-    documents.slice(0, 8).forEach((dc) => {
-      nodes.push({ id: dc.id, label: `${dc.displayCode}: ${dc.title}`, type: 'document', category: dc.category });
-      dc.linkedProjectIds.forEach((pId) => {
-        edges.push({ id: `e_${dc.id}_${pId}`, source: dc.id, target: pId, predicate: 'references' });
-      });
-      dc.linkedAgentIds.forEach((aId) => {
-        edges.push({ id: `e_${dc.id}_${aId}`, source: dc.id, target: aId, predicate: 'references' });
-      });
-    });
-
-    // Decisions
-    decisions.forEach((dec) => {
-      nodes.push({ id: dec.id, label: `${dec.displayId}: ${dec.title}`, type: 'decision', status: dec.status });
-      edges.push({ id: `e_${dec.id}_${dec.ownerId}`, source: dec.id, target: dec.ownerId, predicate: 'governs' });
-    });
-
-    return { graphNodes: nodes, graphEdges: edges };
-  }, [currentUser, agents, scopes, projects, tasks, goals, documents, decisions]);
-
-  // Load Sample Demo Data
-  const loadDemoData = () => {
-    setAgents(DEMO_AGENTS);
-    setScopes(DEMO_SCOPES);
-    setProjects(DEMO_PROJECTS);
-    setTasks(DEMO_TASKS);
-    setGoals(DEMO_GOALS);
-    setComms(DEMO_COMMS);
-    setDocuments(DEMO_DOCUMENTS);
-    setDecisions(DEMO_DECISIONS);
-    setWorkflows(DEMO_WORKFLOWS);
-    setWorkflowRuns(DEMO_WORKFLOW_RUNS);
-    setFiles(DEMO_FILES);
-    setIntegrations(DEMO_INTEGRATIONS);
-    setApprovals(DEMO_APPROVALS);
-    setAuditEvents([]);
-    setIsDemoDataLoaded(true);
-    logAuditEvent('LOAD_DEMO_DATA', 'System', 'ALL', 'Loaded sample demo records (all records are samples)', 'warning');
+      await refreshData();
+      return { importedCount: count };
+    } catch (err: any) {
+      setCloudStatus('error');
+      setCloudError(err?.message || 'Import failed');
+      return { importedCount: count, error: err?.message || 'Import failed' };
+    }
   };
 
-  const resetToSampleData = () => {
-    loadDemoData();
-  };
-
-  // Clear to Clean Empty State
-  const clearToEmptyState = () => {
-    setAgents(INITIAL_AGENTS);
-    setScopes(INITIAL_SCOPES);
-    setProjects([]);
-    setTasks([]);
-    setGoals([]);
-    setComms([]);
-    setDocuments([]);
-    setDecisions([]);
-    setWorkflows([]);
-    setWorkflowRuns([]);
-    setFiles([]);
-    setIntegrations([]);
-    setApprovals([]);
-    setAuditEvents([]);
-    setIsDemoDataLoaded(false);
-    logAuditEvent('CLEAR_EMPTY_STATE', 'System', 'ALL', 'Reset to empty slate with unverified agents', 'warning');
-  };
-
-  // Export as JSON
+  // Full backup JSON export
   const exportDatabaseJson = () => {
+    if (currentUser.email) {
+      insertAuditEntry({
+        actor: currentUser.email,
+        action: 'EXPORT_DATABASE_JSON',
+        detail: { timestamp: new Date().toISOString() },
+      });
+    }
     const fullState = {
       exportedAt: new Date().toISOString(),
-      organization: 'MA’AT',
-      version: '1.0.0',
-      desmond: currentUser,
-      agents,
-      scopes,
-      projects,
-      tasks,
-      goals,
-      comms,
-      documents,
-      decisions,
-      workflows,
-      workflowRuns,
-      files,
-      integrations,
-      approvals,
-      auditEvents,
+      organization: 'MA’AT Cortex OS',
+      version: '1.1.0',
+      owner: currentUser.email,
+      nodes: graphNodes,
+      edges: storedEdges,
+      collections: {
+        agents,
+        scopes,
+        projects,
+        tasks,
+        goals,
+        comms,
+        documents,
+        decisions,
+        workflows,
+        workflowRuns,
+        files,
+        integrations,
+        approvals,
+      },
     };
     return JSON.stringify(fullState, null, 2);
   };
@@ -953,7 +1384,13 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
   return (
     <CortexStoreContext.Provider
       value={{
+        session,
         currentUser,
+        signOut,
+        cloudStatus,
+        cloudError,
+        lastSyncTime,
+        testCloudConnection,
         activeWorkspace,
         setActiveWorkspace,
         isDarkMode,
@@ -962,6 +1399,8 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         setMobileSidebarOpen,
         globalSearchOpen,
         setGlobalSearchOpen,
+        globalCaptureOpen,
+        setGlobalCaptureOpen,
         customLogoUrl,
         setCustomLogoUrl,
         agents,
@@ -978,9 +1417,14 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         integrations,
         approvals,
         auditEvents,
+        graphNodes,
+        graphEdges,
+        linkNodes,
+        unlinkNodes,
         addAgent,
         updateAgent,
         archiveAgent,
+        setAgentPresence,
         addScope,
         updateScope,
         addProject,
@@ -1011,12 +1455,8 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         testIntegration,
         addFileRecord,
         deleteFileRecord,
-        graphNodes,
-        graphEdges,
-        isDemoDataLoaded,
-        loadDemoData,
-        resetToSampleData,
-        clearToEmptyState,
+        importRawNodesAndEdges,
+        refreshData,
         exportDatabaseJson,
       }}
     >

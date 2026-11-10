@@ -276,11 +276,6 @@ export const TaskManagementWorkspace: React.FC = () => {
                         >
                           <div className="flex items-center justify-between text-[11px]">
                             <div className="flex items-center gap-1.5">
-                              {task.isSeed && (
-                                <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                                  SAMPLE
-                                </span>
-                              )}
                               <span className="font-mono text-primary font-medium">
                                 {task.displayId}
                               </span>
@@ -341,11 +336,6 @@ export const TaskManagementWorkspace: React.FC = () => {
                 >
                   <td className="py-3 px-4 font-mono text-primary font-semibold">
                     <div className="flex items-center gap-1.5">
-                      {task.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                          SAMPLE
-                        </span>
-                      )}
                       <span>{task.displayId}</span>
                     </div>
                   </td>
@@ -543,11 +533,6 @@ export const TaskManagementWorkspace: React.FC = () => {
             <div className="flex items-start justify-between pb-3 border-b border-border">
               <div>
                 <div className="flex items-center gap-2">
-                  {selectedTask.isSeed && (
-                    <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                      SAMPLE
-                    </span>
-                  )}
                   <span className="font-mono text-primary font-bold">{selectedTask.displayId}</span>
                   <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-surface-2 text-text-muted">
                     {selectedTask.status}

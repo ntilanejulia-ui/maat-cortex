@@ -59,7 +59,7 @@ export const ProjectsWorkspace: React.FC = () => {
     return documents.filter((d) => d.linkedProjectIds.includes(activeProject.id));
   }, [documents, activeProject]);
 
-  const handleCreateProject = (e: React.FormEvent) => {
+  const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
@@ -68,7 +68,7 @@ export const ProjectsWorkspace: React.FC = () => {
       .map((o) => o.trim())
       .filter(Boolean);
 
-    const created = addProject({
+    const created = await addProject({
       title,
       summary,
       objectives,
@@ -175,11 +175,6 @@ export const ProjectsWorkspace: React.FC = () => {
                 >
                   <div className="flex items-center justify-between text-[11px] mb-1">
                     <div className="flex items-center gap-1.5">
-                      {proj.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-warning/20 text-warning border border-warning/30">
-                          SAMPLE
-                        </span>
-                      )}
                       <span className="font-mono text-primary font-medium">
                         {proj.key}
                       </span>

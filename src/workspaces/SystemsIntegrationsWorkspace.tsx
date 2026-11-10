@@ -38,21 +38,21 @@ export const SystemsIntegrationsWorkspace: React.FC = () => {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono text-success bg-success/10 border border-success/20 px-3 py-1.5 rounded-lg">
+        <div className="flex items-center gap-2 text-xs font-mono text-primary bg-primary/10 border border-primary/30 px-3 py-1.5 rounded-lg">
           <ShieldCheck className="w-4 h-4" />
-          <span>Server-Side Proxy Invariant Active</span>
+          <span>Architectural Pattern: Anon Key + RLS</span>
         </div>
       </div>
 
-      {/* Security Doctrine Banner */}
+      {/* Security Architecture Banner */}
       <div className="p-4 rounded-xl bg-surface border border-border text-xs text-text-muted flex items-start gap-3">
         <Lock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <div className="space-y-1">
           <span className="font-semibold text-text block">
-            Cortex Security Constitution: Private Keys Never Exposed
+            Architecture Design: Zero Client Secrets Principle
           </span>
           <p className="text-text-muted leading-relaxed">
-            Database credentials, service-role keys, and model gateway tokens are securely mediated through authenticated server-side proxies. Unauthenticated public access to the organizational brain is prohibited.
+            The browser bundle uses only the public anonymous key (<code className="font-mono text-primary">VITE_SUPABASE_ANON_KEY</code>) with Supabase Row Level Security (RLS) enforcing owner isolation at the database layer. Service-role keys, administrative database passwords, and provider private keys must never be shipped to the client.
           </p>
         </div>
       </div>

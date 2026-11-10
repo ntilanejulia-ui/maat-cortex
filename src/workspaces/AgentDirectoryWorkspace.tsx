@@ -9,6 +9,7 @@ import {
   X,
   Archive,
   ArrowUpRight,
+  UserCheck,
 } from 'lucide-react';
 
 export const AgentDirectoryWorkspace: React.FC = () => {
@@ -17,6 +18,7 @@ export const AgentDirectoryWorkspace: React.FC = () => {
     scopes,
     addAgent,
     archiveAgent,
+    setAgentPresence,
   } = useCortex();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,10 +55,8 @@ export const AgentDirectoryWorkspace: React.FC = () => {
 
   const filteredAgents = useMemo(() => {
     return agents.filter((ag) => {
-      const isSimulated = ag.status === 'simulated' || ag.status === 'online' || ag.status === 'working' || ag.status === 'idle';
       const matchesStatus =
         statusFilter === 'all' ||
-        (statusFilter === 'simulated' && isSimulated) ||
         ag.status === statusFilter;
       const q = searchQuery.toLowerCase();
       const matchesQuery =
@@ -73,7 +73,7 @@ export const AgentDirectoryWorkspace: React.FC = () => {
     return agents.find((a) => a.id === selectedAgentId) || null;
   }, [agents, selectedAgentId]);
 
-  const handleRegisterAgent = (e: React.FormEvent) => {
+  const handleRegisterAgent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !role.trim()) return;
 
@@ -86,21 +86,21 @@ export const AgentDirectoryWorkspace: React.FC = () => {
       .map((m) => m.trim())
       .filter(Boolean);
 
-    addAgent({
+    await addAgent({
       name,
       handle: handle.startsWith('@') ? handle : `@${handle}`,
       role,
       mission,
       provider,
       modelRuntime,
-      status: 'simulated',
+      status: 'unverified',
       capabilities,
       assignedScopes: selectedScopes,
       permissions: selectedPermissions,
       connectedMCPs,
       operatingInstructions,
       handoversCount: 0,
-      health: 'healthy',
+      health: 'offline',
     });
 
     setIsRegistering(false);
@@ -149,7 +149,7 @@ export const AgentDirectoryWorkspace: React.FC = () => {
       {/* Filter and Search Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-          {['all', 'unverified', 'unconfirmed', 'simulated', 'offline'].map((st) => (
+          {['all', 'unverified', 'online', 'working', 'idle', 'offline'].map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
@@ -197,20 +197,18 @@ export const AgentDirectoryWorkspace: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredAgents.map((ag) => {
-            const isSimulatedStatus = ag.status === 'simulated' || ag.status === 'online' || ag.status === 'working' || ag.status === 'idle';
+            const isOnline = ag.status === 'online' || ag.status === 'working';
             const statusLabel = ag.status === 'unconfirmed'
-              ? 'UNCONFIRMED: not named in the Cortex brief'
-              : ag.status === 'unverified'
-              ? 'UNVERIFIED'
-              : isSimulatedStatus
-              ? 'SIMULATED'
+              ? 'UNCONFIRMED'
               : ag.status.toUpperCase();
 
             const statusBadge = ag.status === 'unconfirmed'
               ? 'text-danger bg-danger/10 border-danger/30'
               : ag.status === 'unverified'
               ? 'text-text-muted bg-surface-2 border-border'
-              : 'text-warning bg-warning/10 border-warning/30';
+              : isOnline
+              ? 'text-success bg-success/10 border-success/30'
+              : 'text-primary bg-primary/10 border-primary/30';
 
             return (
               <div
@@ -220,24 +218,24 @@ export const AgentDirectoryWorkspace: React.FC = () => {
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {ag.isSeed && (
-                          <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-primary/20 text-primary border border-primary/30">
-                            SAMPLE
-                          </span>
-                        )}
-                        <h3 className="text-sm font-bold text-text">
-                          {ag.name}
-                        </h3>
-                      </div>
+                      <h3 className="text-sm font-bold text-text">
+                        {ag.name}
+                      </h3>
                       <span className="text-[11px] font-mono text-primary/90">
                         {ag.handle}
                       </span>
                     </div>
 
-                    <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadge}`}>
-                      {statusLabel}
-                    </span>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadge}`}>
+                        {statusLabel}
+                      </span>
+                      <span className="text-[9px] text-text-muted font-mono">
+                        {ag.presenceSetAt
+                          ? `manually set ${new Date(ag.presenceSetAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                          : 'default: unverified'}
+                      </span>
+                    </div>
                   </div>
 
                   <p className="text-xs text-text font-medium leading-snug">
@@ -267,9 +265,24 @@ export const AgentDirectoryWorkspace: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Footer Meta & Inspect Trigger */}
+                {/* Footer: Presence Quick Setter + Inspect Trigger */}
                 <div className="pt-3 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
-                  <span className="truncate">{ag.provider} · {ag.health}</span>
+                  <div className="flex items-center gap-1.5">
+                    <UserCheck className="w-3.5 h-3.5 text-text-muted" />
+                    <select
+                      value={ag.status}
+                      onChange={(e) => setAgentPresence(ag.id, e.target.value as Agent['status'])}
+                      className="bg-surface-2 border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-text focus:outline-none focus:border-primary"
+                      title="Manually set presence status"
+                    >
+                      <option value="unverified">unverified</option>
+                      <option value="online">online</option>
+                      <option value="working">working</option>
+                      <option value="idle">idle</option>
+                      <option value="offline">offline</option>
+                    </select>
+                  </div>
+
                   <button
                     onClick={() => setSelectedAgentId(ag.id)}
                     className="text-xs text-primary hover:text-primary/80 font-medium flex items-center gap-1"
@@ -477,6 +490,25 @@ export const AgentDirectoryWorkspace: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               <div>
+                <span className="text-[11px] font-mono text-text-muted block mb-0.5">MANUALLY SET PRESENCE</span>
+                <div className="flex items-center gap-2 mt-1">
+                  {(['unverified', 'online', 'working', 'idle', 'offline'] as const).map((st) => (
+                    <button
+                      key={st}
+                      onClick={() => setAgentPresence(selectedAgent.id, st)}
+                      className={`px-2.5 py-1 rounded text-xs font-mono capitalize transition-colors ${
+                        selectedAgent.status === st
+                          ? 'bg-primary text-surface-bg font-semibold'
+                          : 'bg-surface-2 text-text-muted hover:text-text border border-border'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <span className="text-[11px] font-mono text-text-muted block mb-0.5">MISSION</span>
                 <p className="text-text">{selectedAgent.mission}</p>
               </div>
@@ -486,28 +518,36 @@ export const AgentDirectoryWorkspace: React.FC = () => {
                   PERMISSIONS (7 Levels PROPOSED, not approved by Desmond)
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  {selectedAgent.permissions.map((p) => (
-                    <span
-                      key={p}
-                      className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 text-[10px] font-mono uppercase"
-                    >
-                      {p}
-                    </span>
-                  ))}
+                  {selectedAgent.permissions.length === 0 ? (
+                    <span className="text-text-muted italic text-[11px]">No permissions assigned</span>
+                  ) : (
+                    selectedAgent.permissions.map((p) => (
+                      <span
+                        key={p}
+                        className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 text-[10px] font-mono uppercase"
+                      >
+                        {p}
+                      </span>
+                    ))
+                  )}
                 </div>
               </div>
 
               <div>
                 <span className="text-[11px] font-mono text-text-muted block mb-1">CONNECTED TOOLS / MCPS</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  {selectedAgent.connectedMCPs.map((mcp) => (
-                    <span
-                      key={mcp}
-                      className="px-2 py-0.5 rounded bg-surface-2 text-text border border-border text-[10px] font-mono"
-                    >
-                      {mcp}
-                    </span>
-                  ))}
+                  {selectedAgent.connectedMCPs.length === 0 ? (
+                    <span className="text-text-muted italic text-[11px]">None connected</span>
+                  ) : (
+                    selectedAgent.connectedMCPs.map((mcp) => (
+                      <span
+                        key={mcp}
+                        className="px-2 py-0.5 rounded bg-surface-2 text-text border border-border text-[10px] font-mono"
+                      >
+                        {mcp}
+                      </span>
+                    ))
+                  )}
                 </div>
               </div>
 

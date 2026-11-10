@@ -33,7 +33,7 @@ export const DecisionsGovernanceWorkspace: React.FC = () => {
 
   const pendingApprovals = approvals.filter((a) => a.status === 'pending');
 
-  const handleProposeDecision = (e: React.FormEvent) => {
+  const handleProposeDecision = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !rationale.trim()) return;
 
@@ -42,7 +42,7 @@ export const DecisionsGovernanceWorkspace: React.FC = () => {
       .map((o) => o.trim())
       .filter(Boolean);
 
-    const created = addDecision({
+    const created = await addDecision({
       title,
       context,
       optionsConsidered: optionsConsidered.length > 0 ? optionsConsidered : ['Option A', 'Option B'],
@@ -112,11 +112,6 @@ export const DecisionsGovernanceWorkspace: React.FC = () => {
                 >
                   <div>
                     <div className="flex items-center gap-2 text-[11px] text-text-muted mb-0.5 flex-wrap">
-                      {appr.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-primary/20 text-primary border border-primary/30">
-                          SAMPLE
-                        </span>
-                      )}
                       <span className="font-mono text-primary uppercase">{appr.category}</span>
                       <span aria-hidden="true">·</span>
                       <span>Requester: {appr.requesterName}</span>
@@ -206,11 +201,6 @@ export const DecisionsGovernanceWorkspace: React.FC = () => {
                 >
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5">
-                      {dec.isSeed && (
-                        <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.2 rounded bg-primary/20 text-primary border border-primary/30">
-                          SAMPLE
-                        </span>
-                      )}
                       <span className="font-mono text-primary font-bold">{dec.displayId}</span>
                     </div>
                     <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadge}`}>

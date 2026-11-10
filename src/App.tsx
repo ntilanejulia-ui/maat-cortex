@@ -5,10 +5,15 @@
 
 import React from 'react';
 import { CortexStoreProvider, useCortex } from './context/CortexStore';
+import { isSupabaseConfigured } from './lib/supabase';
+import { SupabaseNotConfigured } from './components/common/SupabaseNotConfigured';
+import { SignInScreen } from './components/auth/SignInScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { MobileNavBar } from './components/layout/MobileNavBar';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal';
+import { GlobalCaptureSheet } from './components/common/GlobalCaptureSheet';
+import { Plus } from 'lucide-react';
 
 // 15 Workspaces
 import { CommandCentreWorkspace } from './workspaces/CommandCentreWorkspace';
@@ -67,32 +72,26 @@ const WorkspaceRouter: React.FC = () => {
 };
 
 const MainShell: React.FC = () => {
-  const { isDemoDataLoaded } = useCortex();
+  const { session, refreshData, cloudError, setGlobalCaptureOpen } = useCortex();
 
-  const headerOffset = isDemoDataLoaded ? '116px' : '88px';
+  // If no session, show full-screen sign-in screen
+  if (!session) {
+    return <SignInScreen onSignedIn={refreshData} />;
+  }
 
   return (
-    <div
-      className="min-h-screen bg-bg text-text flex flex-col font-sans selection:bg-primary/20 selection:text-primary transition-colors"
-      style={{ '--banner-header-offset': headerOffset } as React.CSSProperties}
-    >
-      {/* Sticky Unified Top Bar: Prototype Banner + Demo Notice + Header */}
-      <div className="sticky top-0 z-50 w-full backdrop-blur-md">
-        {/* Global Prototype Banner: Always Visible across all 15 workspaces */}
-        <div className="h-8 bg-warning/15 border-b border-warning/30 text-warning text-xs px-4 text-center font-mono font-semibold tracking-wide flex items-center justify-center gap-2">
-          <span>PROTOTYPE: SIMULATED DATA. No live systems connected.</span>
-        </div>
-
-        {/* Demo Data Loaded Banner: Displayed while sample demo data is active */}
-        {isDemoDataLoaded && (
-          <div className="h-7 bg-primary/10 border-b border-primary/25 text-primary text-[11px] px-4 text-center font-mono font-medium tracking-wide flex items-center justify-center gap-2">
-            <span>DEMO DATA LOADED: all records are samples.</span>
-          </div>
-        )}
-
-        {/* App Header Navigation */}
+    <div className="min-h-screen bg-bg text-text flex flex-col font-sans selection:bg-primary/20 selection:text-primary transition-colors relative">
+      {/* Sticky Top App Header */}
+      <div className="sticky top-0 z-40 w-full backdrop-blur-md">
         <AppHeader />
       </div>
+
+      {/* Cloud Error Alert if write or sync failed */}
+      {cloudError && (
+        <div className="bg-danger/15 border-b border-danger/30 text-danger text-xs px-4 py-2 text-center font-mono flex items-center justify-center gap-2">
+          <span>Cloud operation failed: {cloudError}</span>
+        </div>
+      )}
 
       <div className="flex-1 flex">
         {/* Navigation Sidebar */}
@@ -106,16 +105,33 @@ const MainShell: React.FC = () => {
         </main>
       </div>
 
-      {/* Ergonomic Mobile Bottom Nav Bar */}
+      {/* Floating Thumb Action Button for fast capture (reachable on mobile above nav, bottom-right) */}
+      <button
+        onClick={() => setGlobalCaptureOpen(true)}
+        className="fixed bottom-20 right-4 md:bottom-8 md:right-8 z-30 w-13 h-13 rounded-full brand-gradient text-white shadow-xl hover:opacity-95 active:scale-95 transition-all flex items-center justify-center border border-white/20"
+        title="Quick Capture Note, File, or Import"
+        aria-label="Quick Capture"
+      >
+        <Plus className="w-6 h-6 stroke-[2.5]" />
+      </button>
+
+      {/* Mobile Bottom Nav Bar */}
       <MobileNavBar />
 
       {/* Universal Search Modal (Cmd+K) */}
       <GlobalSearchModal />
+
+      {/* Global Capture Sheet / Modal */}
+      <GlobalCaptureSheet />
     </div>
   );
 };
 
 export default function App() {
+  if (!isSupabaseConfigured) {
+    return <SupabaseNotConfigured />;
+  }
+
   return (
     <CortexStoreProvider>
       <MainShell />
