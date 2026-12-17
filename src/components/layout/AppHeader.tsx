@@ -48,6 +48,7 @@ export const AppHeader: React.FC = () => {
     approvals,
     setActiveWorkspace,
     signOut,
+    trustedDevice,
     cloudStatus,
     cloudError,
     lastSyncTime,
@@ -241,6 +242,9 @@ export const AppHeader: React.FC = () => {
               <div className="px-3.5 py-2 border-b border-border">
                 <p className="text-[10px] font-mono text-text-muted uppercase">Signed in as</p>
                 <p className="font-semibold text-text truncate mt-0.5">{currentUser.email}</p>
+                <p className="text-[10px] font-mono text-success mt-1">
+                  {trustedDevice ? 'Trusted device · Persistent session' : 'Session-only mode'}
+                </p>
               </div>
 
               <div className="py-1">
@@ -255,17 +259,28 @@ export const AppHeader: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pt-1 border-t border-border">
+              <div className="pt-1 border-t border-border space-y-0.5">
                 <button
                   onClick={async () => {
                     setProfileMenuOpen(false);
-                    await signOut();
+                    await signOut(false);
                   }}
                   className="w-full text-left px-3.5 py-2 text-danger hover:bg-danger/10 flex items-center gap-2 transition-colors font-medium"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
                 </button>
+                {trustedDevice && (
+                  <button
+                    onClick={async () => {
+                      setProfileMenuOpen(false);
+                      await signOut(true);
+                    }}
+                    className="w-full text-left px-3.5 py-1.5 text-[11px] text-text-muted hover:text-danger hover:bg-danger/10 transition-colors"
+                  >
+                    Sign Out &amp; Forget Device
+                  </button>
+                )}
               </div>
             </div>
           )}

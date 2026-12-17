@@ -17,12 +17,22 @@ import {
   Activity,
   UploadCloud,
   Check,
+  KeyRound,
+  Lock,
 } from 'lucide-react';
-import { configuredSupabaseHost, testCloudConnection } from '../lib/supabase';
+import {
+  configuredSupabaseHost,
+  testCloudConnection,
+  updateCommanderPassword,
+  setRememberedCommanderEmail,
+} from '../lib/supabase';
 import { toSwarmHive } from '../lib/swarmhiveMap';
 
 export const SettingsControlWorkspace: React.FC = () => {
   const {
+    session,
+    trustedDevice,
+    setTrustedDevice,
     currentUser,
     customLogoUrl,
     setCustomLogoUrl,
@@ -33,6 +43,11 @@ export const SettingsControlWorkspace: React.FC = () => {
     lastSyncTime,
     importRawNodesAndEdges,
   } = useCortex();
+
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordStatus, setPasswordStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   const [logoInput, setLogoInput] = useState(customLogoUrl || '');
   const [saveNotice, setSaveNotice] = useState(false);
@@ -103,6 +118,32 @@ export const SettingsControlWorkspace: React.FC = () => {
     setCustomLogoUrl(logoInput.trim() || null);
     setSaveNotice(true);
     setTimeout(() => setSaveNotice(false), 2500);
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+    if (newPassword.length < 8) {
+      setPasswordStatus({ type: 'error', msg: 'Password must be at least 8 characters.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordStatus({ type: 'error', msg: 'Passwords do not match.' });
+      return;
+    }
+    setUpdatingPassword(true);
+    const { error } = await updateCommanderPassword(newPassword);
+    setUpdatingPassword(false);
+    if (error) {
+      setPasswordStatus({ type: 'error', msg: error.message });
+    } else {
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordStatus({
+        type: 'success',
+        msg: 'Commander password updated. You can use it anytime reauthentication is required.',
+      });
+    }
   };
 
   const handleTestConnection = async () => {
@@ -267,6 +308,102 @@ export const SettingsControlWorkspace: React.FC = () => {
       <div className="p-3 rounded-lg bg-surface-2 border border-border flex items-center justify-between text-xs text-text-muted">
         <span className="font-mono text-text">Audit System Status:</span>
         <span className="text-primary font-mono font-medium">Tamper-evident audit trail: PLANNED.</span>
+      </div>
+
+      {/* Persistent Commander Session & Trusted Device Panel */}
+      <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+            <Lock className="w-4 h-4 text-primary" />
+            Persistent Commander Session & Trusted Device
+          </h2>
+          <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-success/10 border border-success/30 text-success self-start sm:self-auto">
+            Session Active · Auto-Refresh Enabled
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="p-3.5 rounded-lg bg-surface-2 border border-border space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-semibold text-text block">Remember This Trusted Device</span>
+                <span className="text-[11px] text-text-muted">
+                  Maintains your authenticated session across refreshes and browser restarts.
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={trustedDevice}
+                onChange={(e) => {
+                  const enabled = e.target.checked;
+                  setTrustedDevice(enabled);
+                  if (enabled && currentUser.email) {
+                    setRememberedCommanderEmail(currentUser.email);
+                  } else {
+                    setRememberedCommanderEmail(null);
+                  }
+                }}
+                aria-label="Remember this trusted device"
+                className="h-4 w-4 rounded border-border bg-surface text-primary focus:ring-primary"
+              />
+            </div>
+
+            <div className="pt-2 border-t border-border font-mono text-[11px] flex items-center justify-between text-text-muted">
+              <span>ACCESS TOKEN REFRESH:</span>
+              <span className="text-text">
+                {session?.expires_at
+                  ? new Date(session.expires_at * 1000).toLocaleString()
+                  : 'Managed by Supabase Auth'}
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleUpdatePassword} className="p-3.5 rounded-lg bg-surface-2 border border-border space-y-2.5">
+            <div className="flex items-center gap-1.5 font-semibold text-text">
+              <KeyRound className="w-3.5 h-3.5 text-primary" />
+              <span>Set / Update Commander Password (Optional)</span>
+            </div>
+            <p className="text-[11px] text-text-muted">
+              Allows fast password sign-in without waiting for email codes if a session ever expires.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 8 chars)"
+                autoComplete="new-password"
+                className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+              />
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm password"
+                autoComplete="new-password"
+                className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+              />
+            </div>
+            {passwordStatus && (
+              <p
+                className={`text-[11px] font-mono ${
+                  passwordStatus.type === 'success' ? 'text-success' : 'text-danger'
+                }`}
+              >
+                {passwordStatus.msg}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={updatingPassword || !newPassword}
+                className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-surface-bg font-semibold rounded-lg disabled:opacity-50"
+              >
+                {updatingPassword ? 'Saving...' : 'Save Password'}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
       {/* Grid of Settings Modules */}

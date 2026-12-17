@@ -18,13 +18,13 @@
 - `/vite.config.ts`: Vite build configuration integrating React and Tailwind CSS v4 plugins without any secret or environment variable injections.
 - `/src/main.tsx`: Client-side React entry point mounting the root application to DOM.
 - `/src/index.css`: Global CSS entry importing Tailwind CSS v4 with custom `@theme` variables for CoreIQ Create palette, scrollbar styling, and brand gradients.
-- `/src/lib/supabase.ts`: Supabase client initialization (anon key only), environment variable validation, graph node/edge CRUD, audit logging, bucket storage helpers, and connection latency tester.
+- `/src/lib/supabase.ts`: Supabase client initialization (anon key only) with trusted-device storage adapter, environment variable validation, password & OTP/magic-link auth helpers, session refresh, graph node/edge CRUD, audit logging, bucket storage helpers, and connection latency tester.
 - `/src/lib/swarmhiveMap.ts`: Pure client-side schema translation between Cortex OS nodes/edges and SwarmHive JSON bundles (`toSwarmHive` and `fromSwarmHive`). No network calls.
 - `/src/types/index.ts`: TypeScript definitions for all 15 workspaces, graph nodes, directional edge relationship names, cloud synchronization statuses, and entity attributes.
 - `/src/data/initialData.ts`: Clean default empty slate state (Desmond owner + 4 unverified agents: Nexus Prime, Sia MA'AT, Thoth MA'AT, Atlas UNCONFIRMED with zero capabilities assumed). Zero demo records.
-- `/src/context/CortexStore.tsx`: Central React store providing Supabase graph write-through synchronization, real-time node-to-collection hydration, optimistic state updates, audit logging to `cortex_audit`, and edge link management.
-- `/src/App.tsx`: Top-level application shell with Supabase configuration guard, full-screen passwordless OTP sign-in gate, header, sidebar, workspace router, mobile bar, Cmd+K search, floating capture button, and global capture sheet.
-- `/src/components/auth/SignInScreen.tsx`: Full-screen passwordless email OTP sign-in screen using `signInWithOtp` and `verifyOtp` with 60-second resend throttle and real error reporting.
+- `/src/context/CortexStore.tsx`: Central React store providing Supabase session restoration (`authInitializing`), automatic token refresh recovery, graph write-through synchronization, hydration, audit logging to `cortex_audit`, and edge link management.
+- `/src/App.tsx`: Top-level application shell with Supabase configuration guard, session restoration state (preventing default login flashes), conditional reauthentication screen when session is absent/expired, header, sidebar, workspace router, mobile bar, Cmd+K search, floating capture button, and global capture sheet.
+- `/src/components/auth/SignInScreen.tsx`: Conditional commander authentication screen (rendered only when no valid session exists) supporting persistent trusted-device sessions via password or email link/code, pre-filled remembered email, and session-reason messaging.
 - `/src/components/common/SupabaseNotConfigured.tsx`: Full-screen fallback rendered when `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` are missing at runtime, naming the exact missing variables.
 - `/src/components/common/GlobalCaptureSheet.tsx`: Multi-channel modal/bottom sheet for Quick Notes, Files & Photos (camera capture, multi-file drag-drop, SHA-256 calculation, upload to `cortex-files`), and Batch Import (paste text, batch .md/.txt, SwarmHive JSON preview).
 - `/src/components/common/GlobalSearchModal.tsx`: Keyboard-navigable (⌘K) quick-search dialog querying titles and markdown/description body text across loaded in-memory nodes, with explicit limitation notice.
@@ -56,7 +56,7 @@
 - **Architecture Model**: Graph database model implemented on top of relational PostgreSQL tables in Supabase with database-enforced Row Level Security (RLS).
 - **Client Persistence Policy**:
   - The client runtime **NEVER** passes `owner_id`. The database automatically assigns `owner_id = auth.uid()` via default table column definitions.
-  - Browser `localStorage` is used strictly for non-sensitive UI preferences: `'theme'` (`'dark'` | `'light'`) and the Supabase Auth session token managed by `@supabase/supabase-js`.
+  - Browser `localStorage` is used strictly for non-sensitive UI preferences (`'theme'`, `'maat_cortex_trusted_device'`, `'maat_cortex_commander_email'`, `'maat_cortex_auth_method'`) and the Supabase Auth session token managed by `@supabase/supabase-js` (or `sessionStorage` when trusted-device mode is unchecked).
   - All organizational business records (projects, tasks, goals, documents, comms, decisions, workflows, runs, files, approvals, audit logs) reside in the Supabase database.
 - **Database Tables**:
   1. `cortex_nodes(owner_id uuid default auth.uid(), id text, type text, title text, status text, data jsonb, created_at timestamptz, updated_at timestamptz)`: Primary key `(owner_id, id)`. Stores all entities as typed nodes.
@@ -172,6 +172,7 @@
 8. **SwarmHive Compatibility Mapper**: Built `src/lib/swarmhiveMap.ts` implementing `toSwarmHive` and `fromSwarmHive`. Standardized COMMS messages to the strict `TO: / INTENT: / SUBJECT: / MESSAGE:` envelope format with quick helper buttons.
 9. **Settings & Operational Controls**: Added Supabase host info, connection latency tester (`testCloudConnection`), full JSON backup download, SwarmHive export, and legacy browser localStorage data importer without touching local copies.
 10. **Security Architecture Rewording**: Updated Systems & Integrations workspace banner to state the architectural principle (Anon Key + RLS) rather than claiming an unverified guarantee.
+11. **Persistent Commander Authentication Restructure**: Added `authInitializing` restoration flow in `CortexStore.tsx` and `App.tsx` so valid sessions and refreshed tokens restore automatically across refreshes and browser restarts without flashing the OTP login screen. Enhanced `supabase.ts` with trusted-device storage selection (`localStorage` vs `sessionStorage`), password auth (`signInWithPassword` / `updateUser`), magic-link redirect support, and transparent session refresh recovery. Added trusted-device and optional commander password settings in `SettingsControlWorkspace.tsx`.
 
 ---
 

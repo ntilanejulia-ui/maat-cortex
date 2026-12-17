@@ -13,6 +13,7 @@ import { AppSidebar } from './components/layout/AppSidebar';
 import { MobileNavBar } from './components/layout/MobileNavBar';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal';
 import { GlobalCaptureSheet } from './components/common/GlobalCaptureSheet';
+import { MaatLogo } from './components/common/MaatLogo';
 import { Plus } from 'lucide-react';
 
 // 15 Workspaces
@@ -72,9 +73,24 @@ const WorkspaceRouter: React.FC = () => {
 };
 
 const MainShell: React.FC = () => {
-  const { session, refreshData, cloudError, setGlobalCaptureOpen } = useCortex();
+  const { session, authInitializing, refreshData, cloudError, setGlobalCaptureOpen } = useCortex();
 
-  // If no session, show full-screen sign-in screen
+  // While Supabase restores or refreshes a persisted session, avoid flashing a login screen
+  if (authInitializing) {
+    return (
+      <div className="min-h-screen bg-bg text-text flex flex-col items-center justify-center p-6 font-sans">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <MaatLogo size="lg" showWordmark={true} />
+          <div className="flex items-center gap-2 text-xs font-mono text-text-muted">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <span>Restoring commander session...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Only prompt for authentication when no valid session exists (new device, expired/revoked, or signed out)
   if (!session) {
     return <SignInScreen onSignedIn={refreshData} />;
   }

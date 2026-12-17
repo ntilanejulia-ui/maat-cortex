@@ -23,6 +23,113 @@ export const configuredSupabaseHost = supabaseUrl
     })()
   : 'Not configured';
 
+const TRUSTED_DEVICE_PREF_KEY = 'maat_cortex_trusted_device';
+const REMEMBERED_EMAIL_KEY = 'maat_cortex_commander_email';
+const AUTH_METHOD_PREF_KEY = 'maat_cortex_auth_method';
+
+export function isTrustedDeviceEnabled(): boolean {
+  try {
+    if (typeof window === 'undefined') return true;
+    const stored = window.localStorage.getItem(TRUSTED_DEVICE_PREF_KEY);
+    return stored !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setTrustedDeviceEnabled(enabled: boolean): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(TRUSTED_DEVICE_PREF_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+export function getRememberedCommanderEmail(): string {
+  try {
+    if (typeof window === 'undefined') return '';
+    return window.localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setRememberedCommanderEmail(email: string | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (email && email.trim()) {
+      window.localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim());
+    } else {
+      window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getPreferredAuthMethod(): 'password' | 'otp' {
+  try {
+    if (typeof window === 'undefined') return 'password';
+    const val = window.localStorage.getItem(AUTH_METHOD_PREF_KEY);
+    return val === 'otp' ? 'otp' : 'password';
+  } catch {
+    return 'password';
+  }
+}
+
+export function setPreferredAuthMethod(method: 'password' | 'otp'): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(AUTH_METHOD_PREF_KEY, method);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * Resilient storage adapter for Supabase Auth.
+ * Uses persistent localStorage on trusted devices (default) so sessions survive
+ * refreshes and browser restarts, and falls back to sessionStorage if untrusted.
+ * Reads check both storages so existing sessions are preserved seamlessly.
+ */
+const cortexAuthStorage = {
+  getItem: (key: string): string | null => {
+    try {
+      if (typeof window === 'undefined') return null;
+      if (isTrustedDeviceEnabled()) {
+        return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
+      }
+      return window.sessionStorage.getItem(key) ?? window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (key: string, value: string): void => {
+    try {
+      if (typeof window === 'undefined') return;
+      if (isTrustedDeviceEnabled()) {
+        window.localStorage.setItem(key, value);
+        window.sessionStorage.removeItem(key);
+      } else {
+        window.sessionStorage.setItem(key, value);
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage quota or restriction errors
+    }
+  },
+  removeItem: (key: string): void => {
+    try {
+      if (typeof window === 'undefined') return;
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Ignore storage errors
+    }
+  },
+};
+
 // Instantiate client only when configured to avoid immediate runtime error
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl!, supabaseAnonKey!, {
@@ -30,6 +137,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        storage: cortexAuthStorage,
       },
     })
   : null;
@@ -84,14 +192,42 @@ export interface CortexDbAudit {
 // AUTHENTICATION
 // ============================================================================
 
+export async function signInWithCommanderPassword(
+  email: string,
+  password: string
+): Promise<{ session: Session | null; error: Error | null }> {
+  if (!supabase) {
+    return { session: null, error: new Error('Supabase is not configured') };
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  return { session: data.session, error: error ? new Error(error.message) : null };
+}
+
+export async function updateCommanderPassword(
+  newPassword: string
+): Promise<{ error: Error | null }> {
+  if (!supabase) {
+    return { error: new Error('Supabase is not configured') };
+  }
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+  return { error: error ? new Error(error.message) : null };
+}
+
 export async function requestEmailOtp(email: string): Promise<{ error: Error | null }> {
   if (!supabase) {
     return { error: new Error('Supabase is not configured') };
   }
+  const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
   const { error } = await supabase.auth.signInWithOtp({
-    email,
+    email: email.trim(),
     options: {
       shouldCreateUser: false,
+      emailRedirectTo: redirectUrl,
     },
   });
   return { error: error ? new Error(error.message) : null };
@@ -105,16 +241,27 @@ export async function verifyEmailOtp(
     return { session: null, error: new Error('Supabase is not configured') };
   }
   const { data, error } = await supabase.auth.verifyOtp({
-    email,
-    token,
+    email: email.trim(),
+    token: token.trim(),
     type: 'email',
   });
   return { session: data.session, error: error ? new Error(error.message) : null };
 }
 
-export async function signOutUser(): Promise<{ error: Error | null }> {
+export async function refreshCurrentSession(): Promise<{ session: Session | null; error: Error | null }> {
+  if (!supabase) {
+    return { session: null, error: new Error('Supabase is not configured') };
+  }
+  const { data, error } = await supabase.auth.refreshSession();
+  return { session: data.session, error: error ? new Error(error.message) : null };
+}
+
+export async function signOutUser(forgetDevice = false): Promise<{ error: Error | null }> {
+  if (forgetDevice) {
+    setRememberedCommanderEmail(null);
+  }
   if (!supabase) return { error: null };
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
   return { error: error ? new Error(error.message) : null };
 }
 

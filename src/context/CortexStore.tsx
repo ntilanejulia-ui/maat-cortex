@@ -10,6 +10,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from 'react';
 import {
@@ -50,16 +51,26 @@ import {
   insertAuditEntry,
   fetchAuditEntries,
   signOutUser,
+  refreshCurrentSession,
+  isTrustedDeviceEnabled,
+  setTrustedDeviceEnabled,
+  setRememberedCommanderEmail,
   CortexDbNode,
   CortexDbEdge,
 } from '../lib/supabase';
 import { Session } from '@supabase/supabase-js';
 
+export type AuthPromptReason = 'initial' | 'expired' | 'signed_out';
+
 interface CortexStoreContextType {
   // Session & User
   session: Session | null;
+  authInitializing: boolean;
+  authReason: AuthPromptReason;
+  trustedDevice: boolean;
+  setTrustedDevice: (enabled: boolean) => void;
   currentUser: User;
-  signOut: () => Promise<void>;
+  signOut: (forgetDevice?: boolean) => Promise<void>;
 
   // Cloud status
   cloudStatus: CloudSyncStatus;
@@ -244,6 +255,18 @@ function extractEdgesFromEntity(type: string, entity: any): { src: string; rel: 
 export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Session & User
   const [session, setSession] = useState<Session | null>(null);
+  const [authInitializing, setAuthInitializing] = useState<boolean>(() => Boolean(supabase));
+  const [authReason, setAuthReason] = useState<AuthPromptReason>('initial');
+  const [trustedDevice, setTrustedDeviceState] = useState<boolean>(() => isTrustedDeviceEnabled());
+  const sessionRef = useRef<Session | null>(null);
+  const loadedUserIdRef = useRef<string | null>(null);
+  const explicitSignOutRef = useRef<boolean>(false);
+
+  const setTrustedDevice = useCallback((enabled: boolean) => {
+    setTrustedDeviceEnabled(enabled);
+    setTrustedDeviceState(enabled);
+  }, []);
+
   const [currentUser, setCurrentUser] = useState<User>({
     id: 'owner',
     name: 'Commander',
@@ -301,39 +324,29 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
   const toggleDarkMode = () => setIsDarkMode((prev) => !prev);
 
   // ============================================================================
-  // SUPABASE SESSION LISTENER
+  // SUPABASE SESSION RESTORATION & PERSISTENT LISTENER
   // ============================================================================
   useEffect(() => {
     if (!supabase) {
+      setAuthInitializing(false);
       setCloudStatus('offline');
       return;
     }
 
-    // Check existing session
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      setSession(currentSession);
-      if (currentSession?.user) {
-        const userEmail = currentSession.user.email || 'commander@maat.org';
-        setCurrentUser({
-          id: currentSession.user.id,
-          name: userEmail.split('@')[0],
-          email: userEmail,
-          role: 'owner',
-          title: 'Founder & Supreme Commander',
-          authorityLevel: 4,
-        });
-        setCloudStatus('connected');
-      }
-    });
+    const client = supabase;
+    let mounted = true;
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      if (newSession?.user) {
-        const userEmail = newSession.user.email || 'commander@maat.org';
+    const applySession = (nextSession: Session | null) => {
+      if (!mounted) return;
+      sessionRef.current = nextSession;
+      setSession(nextSession);
+      if (nextSession?.user) {
+        const userEmail = nextSession.user.email || 'commander@maat.org';
+        if (isTrustedDeviceEnabled()) {
+          setRememberedCommanderEmail(userEmail);
+        }
         setCurrentUser({
-          id: newSession.user.id,
+          id: nextSession.user.id,
           name: userEmail.split('@')[0],
           email: userEmail,
           role: 'owner',
@@ -342,30 +355,123 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         });
         setCloudStatus('connected');
       } else {
+        loadedUserIdRef.current = null;
         setCloudStatus('offline');
       }
+    };
+
+    const restoreSession = async () => {
+      try {
+        const {
+          data: { session: existingSession },
+          error,
+        } = await client.auth.getSession();
+
+        if (existingSession) {
+          const nowSec = Math.floor(Date.now() / 1000);
+          const expiresAt = existingSession.expires_at ?? 0;
+
+          // If access token is expired or within 60s of expiring, refresh using persisted refresh token
+          if (expiresAt > 0 && expiresAt <= nowSec + 60) {
+            const { session: refreshedSession, error: refreshError } = await refreshCurrentSession();
+            if (refreshedSession) {
+              applySession(refreshedSession);
+              setAuthReason('initial');
+            } else if (refreshError) {
+              applySession(null);
+              setAuthReason('expired');
+            }
+          } else {
+            applySession(existingSession);
+            setAuthReason('initial');
+          }
+        } else {
+          if (error) {
+            setAuthReason('expired');
+          }
+          applySession(null);
+        }
+      } catch {
+        applySession(null);
+      } finally {
+        if (mounted) {
+          setAuthInitializing(false);
+        }
+      }
+    };
+
+    restoreSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!mounted) return;
+
+      if (event === 'SIGNED_OUT') {
+        applySession(null);
+        setAuthReason(explicitSignOutRef.current ? 'signed_out' : 'expired');
+        explicitSignOutRef.current = false;
+      } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        if (newSession) {
+          applySession(newSession);
+          setAuthReason('initial');
+        }
+      } else if (event === 'INITIAL_SESSION' && newSession) {
+        applySession(newSession);
+        setAuthReason('initial');
+      }
+
+      setAuthInitializing(false);
     });
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
 
   // ============================================================================
-  // LOAD ALL NODES & EDGES ON SIGN-IN
+  // LOAD ALL NODES & EDGES ON SESSION RESTORATION / SIGN-IN
   // ============================================================================
   const refreshData = useCallback(async () => {
-    if (!supabase || !session) return;
+    const activeSession = sessionRef.current;
+    if (!supabase || !activeSession) return;
 
     setCloudStatus('syncing');
     setCloudError(null);
 
     try {
-      const [nodesResult, edgesResult, auditResult] = await Promise.all([
+      let [nodesResult, edgesResult, auditResult] = await Promise.all([
         fetchAllNodes(),
         fetchAllEdges(),
         fetchAuditEntries(100),
       ]);
+
+      // If an auth/JWT error occurred transiently, attempt one session refresh and retry
+      const rawErrMsg = nodesResult.error?.message || edgesResult.error?.message || '';
+      if (
+        rawErrMsg.toLowerCase().includes('jwt') ||
+        rawErrMsg.toLowerCase().includes('expired') ||
+        rawErrMsg.toLowerCase().includes('unauthorized')
+      ) {
+        const { session: refreshed, error: refreshErr } = await refreshCurrentSession();
+        if (refreshed && !refreshErr) {
+          sessionRef.current = refreshed;
+          setSession(refreshed);
+          [nodesResult, edgesResult, auditResult] = await Promise.all([
+            fetchAllNodes(),
+            fetchAllEdges(),
+            fetchAuditEntries(100),
+          ]);
+        } else if (refreshErr) {
+          setAuthReason('expired');
+          await signOutUser(false);
+          sessionRef.current = null;
+          setSession(null);
+          setCloudStatus('offline');
+          return;
+        }
+      }
 
       if (nodesResult.error) {
         setCloudStatus('error');
@@ -440,6 +546,8 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         }
       });
 
+      const activeEmail = activeSession.user.email || 'commander@maat.org';
+
       // First sign-in seeding: only if user has zero agent nodes
       if (loadedAgents.length === 0) {
         for (const defaultAg of INITIAL_AGENTS) {
@@ -453,7 +561,7 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
           loadedAgents.push(defaultAg);
         }
         await insertAuditEntry({
-          actor: currentUser.email,
+          actor: activeEmail,
           action: 'SEED_INITIAL_AGENTS',
           detail: { count: INITIAL_AGENTS.length, note: 'Seeded initial unverified agent nodes' },
         });
@@ -488,30 +596,40 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
         setAuditEvents(formattedAudit);
       }
 
+      loadedUserIdRef.current = activeSession.user.id;
       setCloudStatus('connected');
       setLastSyncTime(new Date().toLocaleTimeString());
     } catch (err: any) {
       setCloudStatus('error');
       setCloudError(err?.message || 'Sync failed');
     }
-  }, [session, currentUser.email]);
+  }, []);
 
+  // Load graph data once per authenticated user session (do not re-fetch on silent background token refresh)
+  const sessionUserId = session?.user?.id ?? null;
   useEffect(() => {
-    if (session) {
+    if (sessionUserId && loadedUserIdRef.current !== sessionUserId) {
       refreshData();
     }
-  }, [session, refreshData]);
+  }, [sessionUserId, refreshData]);
 
   // Sign out
-  const signOut = async () => {
-    if (currentUser.email) {
+  const signOut = async (forgetDevice = false) => {
+    explicitSignOutRef.current = true;
+    if (currentUser.email && sessionRef.current) {
       await insertAuditEntry({
         actor: currentUser.email,
         action: 'SIGN_OUT',
-        detail: { timestamp: new Date().toISOString() },
+        detail: { timestamp: new Date().toISOString(), forgetDevice },
       });
     }
-    await signOutUser();
+    await signOutUser(forgetDevice);
+    if (forgetDevice) {
+      setTrustedDevice(false);
+    }
+    sessionRef.current = null;
+    loadedUserIdRef.current = null;
+    setAuthReason('signed_out');
     setSession(null);
     setCloudStatus('offline');
     setAgents([]);
@@ -1385,6 +1503,10 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
     <CortexStoreContext.Provider
       value={{
         session,
+        authInitializing,
+        authReason,
+        trustedDevice,
+        setTrustedDevice,
         currentUser,
         signOut,
         cloudStatus,
