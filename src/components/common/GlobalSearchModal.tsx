@@ -101,16 +101,16 @@ export const GlobalSearchModal: React.FC = () => {
     if (selectedCategory === 'all' || selectedCategory === 'brain') {
       documents.forEach((d) => {
         if (
-          d.title.toLowerCase().includes(q) ||
-          d.displayCode.toLowerCase().includes(q) ||
-          d.summary.toLowerCase().includes(q) ||
-          d.content.toLowerCase().includes(q) ||
-          d.tags.some((tag) => tag.toLowerCase().includes(q))
+          (d.title ?? '').toLowerCase().includes(q) ||
+          (d.displayCode ?? '').toLowerCase().includes(q) ||
+          (d.summary ?? '').toLowerCase().includes(q) ||
+          (d.content ?? '').toLowerCase().includes(q) ||
+          (d.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
         ) {
           results.push({
             id: d.id,
             title: `${d.displayCode}: ${d.title}`,
-            subtitle: `Category: ${d.category} · Status: ${d.status} · ${d.summary.slice(0, 80)}`,
+            subtitle: `Category: ${d.category} · Status: ${d.status} · ${(d.summary ?? '').slice(0, 80)}`,
             category: 'brain',
             targetWorkspace: 'cortex_brain',
             icon: BrainCircuit,
@@ -148,15 +148,15 @@ export const GlobalSearchModal: React.FC = () => {
     if (selectedCategory === 'all' || selectedCategory === 'project') {
       projects.forEach((p) => {
         if (
-          p.title.toLowerCase().includes(q) ||
-          p.key.toLowerCase().includes(q) ||
-          p.summary.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q))
+          (p.title ?? '').toLowerCase().includes(q) ||
+          (p.key ?? '').toLowerCase().includes(q) ||
+          (p.summary ?? '').toLowerCase().includes(q) ||
+          (p.tags ?? []).some((t) => t.toLowerCase().includes(q))
         ) {
           results.push({
             id: p.id,
             title: `[${p.key}] ${p.title}`,
-            subtitle: `Status: ${p.status} · ${p.progressPct}% complete · ${p.summary.slice(0, 80)}`,
+            subtitle: `Status: ${p.status} · ${p.progressPct}% complete · ${(p.summary ?? '').slice(0, 80)}`,
             category: 'project',
             targetWorkspace: 'projects',
             icon: FolderGit2,

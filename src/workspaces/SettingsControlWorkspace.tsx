@@ -38,6 +38,10 @@ export const SettingsControlWorkspace: React.FC = () => {
     setCustomLogoUrl,
     isDarkMode,
     toggleDarkMode,
+    agents,
+    comms,
+    tasks,
+    goals,
     graphNodes,
     graphEdges,
     lastSyncTime,
@@ -195,13 +199,36 @@ export const SettingsControlWorkspace: React.FC = () => {
   };
 
   const handleExportSwarmHive = () => {
-    const nodesInput = graphNodes.map((gn) => ({
-      id: gn.id,
-      type: gn.type,
-      title: gn.label,
-      status: gn.status || 'active',
-      data: gn.data || {},
-    }));
+    const nodesInput = [
+      ...agents.map((a) => ({
+        id: a.id,
+        type: 'agent',
+        title: a.name ?? '',
+        status: a.status || 'unverified',
+        data: a,
+      })),
+      ...comms.map((m) => ({
+        id: m.id,
+        type: 'comms',
+        title: m.subject ?? '',
+        status: m.deliveryStatus || 'delivered',
+        data: m,
+      })),
+      ...tasks.map((t) => ({
+        id: t.id,
+        type: 'task',
+        title: t.title ?? '',
+        status: t.status || 'queued',
+        data: t,
+      })),
+      ...goals.map((g) => ({
+        id: g.id,
+        type: 'goal',
+        title: g.objective ?? '',
+        status: g.status || 'active',
+        data: g,
+      })),
+    ];
     const bundle = toSwarmHive(nodesInput);
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

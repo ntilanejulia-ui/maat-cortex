@@ -38,7 +38,7 @@ export const ProjectsWorkspace: React.FC = () => {
   const [priority, setPriority] = useState<ProjectPriority>('high');
   const [targetDate, setTargetDate] = useState('2026-12-31');
   const [objectivesInput, setObjectivesInput] = useState('');
-  const [selectedAgentIds, setSelectedAgentIds] = useState<string[]>(['agt_nexus_prime']);
+  const [leadAgentId, setLeadAgentId] = useState<string>('');
 
   const activeProject = useMemo(() => {
     return projects.find((p) => p.id === selectedProjectId) || projects[0] || null;
@@ -56,12 +56,14 @@ export const ProjectsWorkspace: React.FC = () => {
 
   const linkedDocs = useMemo(() => {
     if (!activeProject) return [];
-    return documents.filter((d) => d.linkedProjectIds.includes(activeProject.id));
+    return documents.filter((d) => (d.linkedProjectIds ?? []).includes(activeProject.id));
   }, [documents, activeProject]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || !leadAgentId) return;
+    const leadAgent = agents.find((a) => a.id === leadAgentId);
+    if (!leadAgent) return;
 
     const objectives = objectivesInput
       .split('\n')
@@ -75,15 +77,13 @@ export const ProjectsWorkspace: React.FC = () => {
       status: 'active',
       priority,
       ownerId: currentUser.id,
-      leadPrime: 'Nexus Prime',
-      participatingAgentIds: selectedAgentIds,
-      milestones: [
-        { id: `m_${Date.now()}_1`, title: 'Project Initialization & Objective Review', dueDate: targetDate, completed: false },
-      ],
-      progressPct: 10,
+      leadPrime: leadAgent.name,
+      participatingAgentIds: [leadAgent.id],
+      milestones: [],
+      progressPct: 0,
       startDate: new Date().toISOString().split('T')[0],
       targetDate,
-      tags: ['Strategic Mandate'],
+      tags: [],
     });
 
     setSelectedProjectId(created.id);
@@ -91,15 +91,16 @@ export const ProjectsWorkspace: React.FC = () => {
     setTitle('');
     setSummary('');
     setObjectivesInput('');
+    setLeadAgentId('');
   };
 
   const toggleMilestone = (milestoneId: string) => {
     if (!activeProject) return;
-    const updated = activeProject.milestones.map((m) =>
+    const updated = (activeProject.milestones ?? []).map((m) =>
       m.id === milestoneId ? { ...m, completed: !m.completed } : m
     );
     const completedCount = updated.filter((m) => m.completed).length;
-    const progressPct = Math.round((completedCount / updated.length) * 100);
+    const progressPct = updated.length > 0 ? Math.round((completedCount / updated.length) * 100) : 0;
 
     updateProject(activeProject.id, {
       milestones: updated,
@@ -244,7 +245,7 @@ export const ProjectsWorkspace: React.FC = () => {
                     Strategic Objectives
                   </h3>
                   <ul className="space-y-1.5 text-xs text-text">
-                    {activeProject.objectives.map((obj, i) => (
+                    {(activeProject.objectives ?? []).map((obj, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
                         <span>{obj}</span>
@@ -259,7 +260,7 @@ export const ProjectsWorkspace: React.FC = () => {
                     Milestones & Phased Execution
                   </h3>
                   <div className="space-y-2">
-                    {activeProject.milestones.map((m) => (
+                    {(activeProject.milestones ?? []).map((m) => (
                       <div
                         key={m.id}
                         onClick={() => toggleMilestone(m.id)}
@@ -429,6 +430,30 @@ export const ProjectsWorkspace: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-mono text-text-muted mb-1">
+                  LEAD AGENT
+                </label>
+                <select
+                  required
+                  value={leadAgentId}
+                  onChange={(e) => setLeadAgentId(e.target.value)}
+                  className="w-full bg-surface-2 border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-primary"
+                >
+                  <option value="">Select lead agent...</option>
+                  {agents.map((ag) => (
+                    <option key={ag.id} value={ag.id}>
+                      {ag.name}{ag.handle ? ` (${ag.handle})` : ''}
+                    </option>
+                  ))}
+                </select>
+                {agents.length === 0 && (
+                  <p className="text-[11px] text-warning mt-1">
+                    No agents registered yet. Register an agent first to select a lead.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-text-muted mb-1">
                   OBJECTIVES (ONE PER LINE)
                 </label>
                 <textarea
@@ -450,7 +475,8 @@ export const ProjectsWorkspace: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-fg font-medium rounded-lg"
+                  disabled={!leadAgentId}
+                  className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-fg font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Create Project
                 </button>

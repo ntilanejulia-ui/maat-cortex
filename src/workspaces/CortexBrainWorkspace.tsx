@@ -104,11 +104,11 @@ export const CortexBrainWorkspace: React.FC = () => {
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
           const match =
-            d.title.toLowerCase().includes(q) ||
-            d.displayCode.toLowerCase().includes(q) ||
-            d.summary.toLowerCase().includes(q) ||
-            d.content.toLowerCase().includes(q) ||
-            d.tags.some((t) => t.toLowerCase().includes(q));
+            (d.title ?? '').toLowerCase().includes(q) ||
+            (d.displayCode ?? '').toLowerCase().includes(q) ||
+            (d.summary ?? '').toLowerCase().includes(q) ||
+            (d.content ?? '').toLowerCase().includes(q) ||
+            (d.tags ?? []).some((t) => t.toLowerCase().includes(q));
           if (!match) return;
         }
 
@@ -208,10 +208,10 @@ export const CortexBrainWorkspace: React.FC = () => {
     setFormCategory(doc.category);
     setFormSummary(doc.summary);
     setFormContent(doc.content);
-    setFormTags(doc.tags.join(', '));
+    setFormTags((doc.tags ?? []).join(', '));
     setFormSource(doc.source);
-    setFormLinkedProject(doc.linkedProjectIds[0] || '');
-    setFormLinkedAgent(doc.linkedAgentIds[0] || '');
+    setFormLinkedProject(doc.linkedProjectIds?.[0] || '');
+    setFormLinkedAgent(doc.linkedAgentIds?.[0] || '');
     setIsEditingDoc(true);
     setIsCreatingDoc(false);
   };
@@ -268,7 +268,7 @@ status: ${doc.status}
 source: ${doc.source}
 author: ${doc.ownerId}
 updatedAt: ${doc.updatedAt}
-tags: [${doc.tags.join(', ')}]
+tags: [${(doc.tags ?? []).join(', ')}]
 ---
 
 `;
@@ -472,10 +472,10 @@ tags: [${doc.tags.join(', ')}]
                       <span>v{doc.version}</span>
                       <span>·</span>
                       <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
-                      {doc.tags.length > 0 && (
+                      {(doc.tags ?? []).length > 0 && (
                         <>
                           <span>·</span>
-                          <span className="truncate max-w-[120px]">{doc.tags.join(', ')}</span>
+                          <span className="truncate max-w-[120px]">{(doc.tags ?? []).join(', ')}</span>
                         </>
                       )}
                     </div>
@@ -810,7 +810,7 @@ tags: [${doc.tags.join(', ')}]
                   </div>
                   <div>
                     <span className="text-[10px] text-text-muted/80 block">TAGS</span>
-                    <span className="text-primary truncate">{activeItem.data.tags.join(', ') || 'None'}</span>
+                    <span className="text-primary truncate">{(activeItem.data.tags ?? []).join(', ') || 'None'}</span>
                   </div>
                 </div>
               </div>
@@ -821,19 +821,19 @@ tags: [${doc.tags.join(', ')}]
               </div>
 
               {/* Relational Links */}
-              {(activeItem.data.linkedProjectIds.length > 0 ||
-                activeItem.data.linkedAgentIds.length > 0 ||
-                activeItem.data.linkedGoalIds.length > 0) && (
+              {((activeItem.data.linkedProjectIds ?? []).length > 0 ||
+                (activeItem.data.linkedAgentIds ?? []).length > 0 ||
+                (activeItem.data.linkedGoalIds ?? []).length > 0) && (
                 <div className="p-3.5 rounded-lg bg-surface-2 border border-border text-xs flex items-center gap-3 text-text-muted flex-wrap">
                   <span className="font-mono text-[10px] text-primary flex items-center gap-1">
                     <Link2 className="w-3.5 h-3.5" /> RELATIONAL LINKS:
                   </span>
-                  {activeItem.data.linkedProjectIds.map((pId) => (
+                  {(activeItem.data.linkedProjectIds ?? []).map((pId) => (
                     <span key={pId} className="font-mono text-[11px]">
                       Project: {projects.find((p) => p.id === pId)?.key || pId}
                     </span>
                   ))}
-                  {activeItem.data.linkedAgentIds.map((aId) => (
+                  {(activeItem.data.linkedAgentIds ?? []).map((aId) => (
                     <span key={aId} className="font-mono text-[11px]">
                       Agent: {agents.find((a) => a.id === aId)?.name || aId}
                     </span>

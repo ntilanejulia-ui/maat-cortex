@@ -13,6 +13,7 @@ import { AppSidebar } from './components/layout/AppSidebar';
 import { MobileNavBar } from './components/layout/MobileNavBar';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal';
 import { GlobalCaptureSheet } from './components/common/GlobalCaptureSheet';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { MaatLogo } from './components/common/MaatLogo';
 import { Plus } from 'lucide-react';
 
@@ -38,37 +39,37 @@ const WorkspaceRouter: React.FC = () => {
 
   switch (activeWorkspace) {
     case 'command_centre':
-      return <CommandCentreWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><CommandCentreWorkspace /></ErrorBoundary>;
     case 'nexus_prime':
-      return <NexusPrimeWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><NexusPrimeWorkspace /></ErrorBoundary>;
     case 'cortex_brain':
-      return <CortexBrainWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><CortexBrainWorkspace /></ErrorBoundary>;
     case 'agent_directory':
-      return <AgentDirectoryWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><AgentDirectoryWorkspace /></ErrorBoundary>;
     case 'projects':
-      return <ProjectsWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><ProjectsWorkspace /></ErrorBoundary>;
     case 'tasks':
-      return <TaskManagementWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><TaskManagementWorkspace /></ErrorBoundary>;
     case 'goals':
-      return <GoalsOutcomesWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><GoalsOutcomesWorkspace /></ErrorBoundary>;
     case 'comms':
-      return <CommunicationsWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><CommunicationsWorkspace /></ErrorBoundary>;
     case 'orchestration':
-      return <AutonomousOrchestrationWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><AutonomousOrchestrationWorkspace /></ErrorBoundary>;
     case 'decisions':
-      return <DecisionsGovernanceWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><DecisionsGovernanceWorkspace /></ErrorBoundary>;
     case 'knowledge_graph':
-      return <KnowledgeGraphWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><KnowledgeGraphWorkspace /></ErrorBoundary>;
     case 'files':
-      return <FilesDocumentsWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><FilesDocumentsWorkspace /></ErrorBoundary>;
     case 'integrations':
-      return <SystemsIntegrationsWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><SystemsIntegrationsWorkspace /></ErrorBoundary>;
     case 'reports':
-      return <ReportsInsightsWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><ReportsInsightsWorkspace /></ErrorBoundary>;
     case 'settings':
-      return <SettingsControlWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><SettingsControlWorkspace /></ErrorBoundary>;
     default:
-      return <CommandCentreWorkspace />;
+      return <ErrorBoundary resetKey={activeWorkspace}><CommandCentreWorkspace /></ErrorBoundary>;
   }
 };
 

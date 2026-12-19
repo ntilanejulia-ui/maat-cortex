@@ -50,8 +50,8 @@ export const DecisionsGovernanceWorkspace: React.FC = () => {
       authorityRequired,
       status: 'under_review',
       ownerId: currentUser.id,
-      affectedProjectIds: [projects[0]?.id || ''],
-      affectedAgentIds: ['agt_nexus_prime'],
+      affectedProjectIds: projects[0]?.id ? [projects[0].id] : [],
+      affectedAgentIds: [],
       reviewConditions,
     });
 

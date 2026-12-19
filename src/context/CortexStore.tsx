@@ -38,7 +38,13 @@ import {
   CloudSyncStatus,
   EdgeRelName,
 } from '../types';
-import { INITIAL_AGENTS } from '../data/initialData';
+import {
+  normalizeProject,
+  normalizeDocument,
+  normalizeAgent,
+  normalizeTask,
+  normalizeGoal,
+} from '../lib/normalize';
 import {
   supabase,
   isSupabaseConfigured,
@@ -245,11 +251,17 @@ function extractEdgesFromEntity(type: string, entity: any): { src: string; rel: 
   } else if (type === 'agent') {
     if (entity.parentAgentId) edges.push({ src: id, rel: 'derived_from', dst: entity.parentAgentId });
     if (Array.isArray(entity.assignedScopes)) {
-      entity.assignedScopes.forEach((sId: string) => edges.push({ src: id, rel: 'belongs_to', dst: sId }));
+      entity.assignedScopes.forEach((sId: string) => {
+        if (typeof sId === 'string' && sId.trim()) {
+          edges.push({ src: id, rel: 'belongs_to', dst: sId });
+        }
+      });
     }
   }
 
-  return edges;
+  return edges.filter(
+    (e) => typeof e.src === 'string' && e.src.trim().length > 0 && typeof e.dst === 'string' && e.dst.trim().length > 0
+  );
 }
 
 export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -502,28 +514,29 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
       const loadedApprovals: ApprovalRequest[] = [];
 
       nodesResult.nodes.forEach((n) => {
-        const payload = n.data || {};
+        const rawData = n.data || {};
+        const payload = { ...rawData, id: rawData.id ?? n.id };
         switch (n.type) {
           case 'agent':
-            loadedAgents.push(payload as Agent);
+            loadedAgents.push(normalizeAgent(payload));
             break;
           case 'scope':
             loadedScopes.push(payload as AgentScope);
             break;
           case 'project':
-            loadedProjects.push(payload as Project);
+            loadedProjects.push(normalizeProject(payload));
             break;
           case 'task':
-            loadedTasks.push(payload as Task);
+            loadedTasks.push(normalizeTask(payload));
             break;
           case 'goal':
-            loadedGoals.push(payload as Goal);
+            loadedGoals.push(normalizeGoal(payload));
             break;
           case 'comms':
             loadedComms.push(payload as CommsMessage);
             break;
           case 'document':
-            loadedDocs.push(payload as KnowledgeDocument);
+            loadedDocs.push(normalizeDocument(payload));
             break;
           case 'decision':
             loadedDecisions.push(payload as DecisionRecord);
@@ -545,27 +558,6 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
             break;
         }
       });
-
-      const activeEmail = activeSession.user.email || 'commander@maat.org';
-
-      // First sign-in seeding: only if user has zero agent nodes
-      if (loadedAgents.length === 0) {
-        for (const defaultAg of INITIAL_AGENTS) {
-          await dbUpsertNode({
-            id: defaultAg.id,
-            type: 'agent',
-            title: defaultAg.name,
-            status: defaultAg.status,
-            data: defaultAg,
-          });
-          loadedAgents.push(defaultAg);
-        }
-        await insertAuditEntry({
-          actor: activeEmail,
-          action: 'SEED_INITIAL_AGENTS',
-          detail: { count: INITIAL_AGENTS.length, note: 'Seeded initial unverified agent nodes' },
-        });
-      }
 
       setAgents(loadedAgents);
       setScopes(loadedScopes);
@@ -729,18 +721,21 @@ export const CortexStoreProvider: React.FC<{ children: ReactNode }> = ({ childre
     setCloudStatus('syncing');
     setCloudError(null);
 
-    const { error } = await dbDeleteNode(id);
+    const { edgesRemoved, error } = await dbDeleteNode(id);
     if (error) {
       setCloudStatus('error');
       setCloudError(error.message);
       throw new Error(`Cloud delete failed: ${error.message}`);
     }
 
+    const localEdgesRemoved = storedEdges.filter((e) => e.src === id || e.dst === id).length;
+    setStoredEdges((prev) => prev.filter((e) => e.src !== id && e.dst !== id));
+
     if (auditAction && currentUser.email) {
       await insertAuditEntry({
         actor: currentUser.email,
         action: auditAction,
-        detail: { id, type },
+        detail: { id, type, edgesRemoved: Math.max(edgesRemoved, localEdgesRemoved) },
       });
     }
 

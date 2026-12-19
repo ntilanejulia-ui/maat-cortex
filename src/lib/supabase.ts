@@ -316,18 +316,18 @@ export async function upsertNode(node: {
   return { error: null };
 }
 
-export async function deleteNode(id: string): Promise<{ error: Error | null }> {
+export async function deleteNode(id: string): Promise<{ edgesRemoved: number; error: Error | null }> {
   if (!supabase) {
-    return { error: new Error('Supabase is not configured') };
+    return { edgesRemoved: 0, error: new Error('Supabase is not configured') };
   }
   // Delete associated edges first
-  await deleteEdgesForNode(id);
+  const { deletedCount } = await deleteEdgesForNode(id);
 
   const { error } = await supabase.from('cortex_nodes').delete().eq('id', id);
   if (error) {
-    return { error: new Error(error.message) };
+    return { edgesRemoved: deletedCount, error: new Error(error.message) };
   }
-  return { error: null };
+  return { edgesRemoved: deletedCount, error: null };
 }
 
 // ============================================================================
@@ -391,15 +391,26 @@ export async function deleteEdge(
   return { error: null };
 }
 
-export async function deleteEdgesForNode(nodeId: string): Promise<{ error: Error | null }> {
+export async function deleteEdgesForNode(nodeId: string): Promise<{ deletedCount: number; error: Error | null }> {
   if (!supabase) {
-    return { error: new Error('Supabase is not configured') };
+    return { deletedCount: 0, error: new Error('Supabase is not configured') };
   }
-  const { error: err1 } = await supabase.from('cortex_edges').delete().eq('src', nodeId);
-  const { error: err2 } = await supabase.from('cortex_edges').delete().eq('dst', nodeId);
-  if (err1) return { error: new Error(err1.message) };
-  if (err2) return { error: new Error(err2.message) };
-  return { error: null };
+  const { data: srcDeleted, error: err1 } = await supabase
+    .from('cortex_edges')
+    .delete()
+    .eq('src', nodeId)
+    .select('src, rel, dst');
+  const { data: dstDeleted, error: err2 } = await supabase
+    .from('cortex_edges')
+    .delete()
+    .eq('dst', nodeId)
+    .select('src, rel, dst');
+  const deletedCount =
+    (Array.isArray(srcDeleted) ? srcDeleted.length : 0) +
+    (Array.isArray(dstDeleted) ? dstDeleted.length : 0);
+  if (err1) return { deletedCount, error: new Error(err1.message) };
+  if (err2) return { deletedCount, error: new Error(err2.message) };
+  return { deletedCount, error: null };
 }
 
 // ============================================================================

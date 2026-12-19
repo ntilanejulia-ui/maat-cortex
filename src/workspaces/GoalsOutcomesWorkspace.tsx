@@ -37,7 +37,7 @@ export const GoalsOutcomesWorkspace: React.FC = () => {
   const [objective, setObjective] = useState('');
   const [definitionOfDone, setDefinitionOfDone] = useState('');
   const [scopeId, setScopeId] = useState('scope_auto_03');
-  const [assignedAgentIds, setAssignedAgentIds] = useState<string[]>(['agt_nexus_prime']);
+  const [assignedAgentIds, setAssignedAgentIds] = useState<string[]>([]);
   const [projectId, setProjectId] = useState<string>(projects[0]?.id || '');
   const [checkpointsInput, setCheckpointsInput] = useState('');
 

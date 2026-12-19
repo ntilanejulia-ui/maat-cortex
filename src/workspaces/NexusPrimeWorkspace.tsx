@@ -34,23 +34,25 @@ export const NexusPrimeWorkspace: React.FC = () => {
   // Authority simulator state
   const [testAction, setTestAction] = useState<'spend' | 'credential' | 'workflow' | 'observe'>('spend');
 
-  const nexusPrimeAgent = agents.find((a) => a.id === 'agt_nexus_prime');
-  const primeComms = comms.filter(
-    (m) => m.senderId === 'agt_nexus_prime' || m.recipientId === 'agt_nexus_prime' || m.messageType === 'prime_to_prime'
-  );
+  const nexusPrimeAgent = agents[0] || null;
+  const primeComms = nexusPrimeAgent
+    ? comms.filter(
+        (m) => m.senderId === nexusPrimeAgent.id || m.recipientId === nexusPrimeAgent.id || m.messageType === 'prime_to_prime'
+      )
+    : comms.filter((m) => m.messageType === 'prime_to_prime');
   const handovers = documents.filter((d) => d.category === 'Handover');
 
   const handleSendPrimeMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject.trim() || !messageBody.trim()) return;
+    if (!subject.trim() || !messageBody.trim() || !nexusPrimeAgent) return;
 
     sendCommsMessage({
       senderId: currentUser.id,
       senderName: currentUser.name,
       senderType: 'human',
-      recipientId: 'agt_nexus_prime',
-      recipientName: 'Nexus Prime',
-      recipientType: 'prime',
+      recipientId: nexusPrimeAgent.id,
+      recipientName: nexusPrimeAgent.name,
+      recipientType: 'agent',
       intent,
       subject,
       body: messageBody,
@@ -180,7 +182,7 @@ export const NexusPrimeWorkspace: React.FC = () => {
                 <span className="text-primary">3 Active Virtual MCPs</span>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                {nexusPrimeAgent?.connectedMCPs.map((mcp) => (
+                {(nexusPrimeAgent?.connectedMCPs ?? []).map((mcp) => (
                   <span
                     key={mcp}
                     className="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-border text-text"
@@ -331,17 +333,20 @@ export const NexusPrimeWorkspace: React.FC = () => {
               <div className="flex items-center justify-between pt-1">
                 {sentNotice ? (
                   <span className="text-xs text-success flex items-center gap-1 font-mono">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Dispatched to Nexus Prime
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Dispatched to {nexusPrimeAgent?.name || 'agent'}
                   </span>
                 ) : (
                   <span className="text-[11px] text-text-muted">
-                    Recorded in permanent COMMS ledger
+                    {nexusPrimeAgent
+                      ? `Target: ${nexusPrimeAgent.name} · Recorded in permanent COMMS ledger`
+                      : 'No registered agent available to receive directives.'}
                   </span>
                 )}
 
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors"
+                  disabled={!nexusPrimeAgent}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-fg bg-primary hover:bg-primary/90 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Dispatch Directive</span>

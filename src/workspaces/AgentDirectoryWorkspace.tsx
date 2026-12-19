@@ -34,13 +34,13 @@ export const AgentDirectoryWorkspace: React.FC = () => {
   const [provider, setProvider] = useState<Agent['provider']>('Anthropic');
   const [modelRuntime, setModelRuntime] = useState('Claude 3.7 Sonnet / Direct MCP');
   const [capabilitiesInput, setCapabilitiesInput] = useState('');
-  const [selectedScopes] = useState<string[]>([scopes[0]?.id || '']);
+  const selectedScopes = scopes[0]?.id ? [scopes[0].id] : [];
   const [selectedPermissions, setSelectedPermissions] = useState<AgentPermission[]>([
     'observe',
     'retrieve',
     'propose',
   ]);
-  const [connectedMCPsInput, setConnectedMCPsInput] = useState('cortex-core-mcp');
+  const [connectedMCPsInput, setConnectedMCPsInput] = useState('');
   const [operatingInstructions, setOperatingInstructions] = useState('');
 
   const allPermissions: { id: AgentPermission; label: string; desc: string }[] = [
@@ -88,14 +88,14 @@ export const AgentDirectoryWorkspace: React.FC = () => {
 
     await addAgent({
       name,
-      handle: handle.startsWith('@') ? handle : `@${handle}`,
+      handle: handle.trim(),
       role,
       mission,
       provider,
       modelRuntime,
       status: 'unverified',
       capabilities,
-      assignedScopes: selectedScopes,
+      assignedScopes: selectedScopes.filter(Boolean),
       permissions: selectedPermissions,
       connectedMCPs,
       operatingInstructions,
@@ -109,6 +109,7 @@ export const AgentDirectoryWorkspace: React.FC = () => {
     setRole('');
     setMission('');
     setCapabilitiesInput('');
+    setConnectedMCPsInput('');
   };
 
   const togglePermission = (perm: AgentPermission) => {
@@ -401,6 +402,34 @@ export const AgentDirectoryWorkspace: React.FC = () => {
                     value={modelRuntime}
                     onChange={(e) => setModelRuntime(e.target.value)}
                     placeholder="Claude 3.7 Sonnet / Direct MCP"
+                    className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    CAPABILITIES (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={capabilitiesInput}
+                    onChange={(e) => setCapabilitiesInput(e.target.value)}
+                    placeholder="e.g. research, synthesis"
+                    className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono text-text-muted mb-1">
+                    CONNECTED MCPS (optional, comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={connectedMCPsInput}
+                    onChange={(e) => setConnectedMCPsInput(e.target.value)}
+                    placeholder="Leave blank if none"
                     className="w-full bg-surface-2 border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:outline-none focus:border-primary"
                   />
                 </div>

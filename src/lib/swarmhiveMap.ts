@@ -27,7 +27,7 @@ export interface SwarmHiveMessage {
 
 export interface SwarmHiveTask {
   id?: string;
-  creator_key: string;
+  creator_key: string | null;
   assignee_key: string;
   title: string;
   description: string;
@@ -39,7 +39,7 @@ export interface SwarmHiveTask {
   blocker_note?: string | null;
   blocker_category?: string | null;
   evidence?: string[];
-  created_at: string;
+  created_at: string | null;
 }
 
 export interface SwarmHiveGoal {
@@ -134,6 +134,7 @@ export function toSwarmHive(nodes: CortexNodeInput[]): SwarmHiveExportBundle {
         critical: 'critical',
         high: 'high',
         medium: 'normal',
+        normal: 'normal',
         low: 'low',
       };
       const statusMap: Record<string, 'queued' | 'in_progress' | 'blocked' | 'completed'> = {
@@ -145,26 +146,37 @@ export function toSwarmHive(nodes: CortexNodeInput[]): SwarmHiveExportBundle {
         backlog: 'queued',
         review: 'in_progress',
       };
+      const rawTitle =
+        typeof d.title === 'string' && d.title.trim()
+          ? d.title
+          : typeof n.title === 'string'
+          ? n.title.replace(/^undefined:\s*/, '')
+          : '';
+      const rawPriority = typeof d.priority === 'string' ? d.priority.toLowerCase() : '';
+      const rawStatus = typeof d.status === 'string' ? d.status.toLowerCase() : '';
+      const createdAt = typeof d.createdAt === 'string' && d.createdAt.trim() ? d.createdAt : null;
+      const creatorKey = typeof d.creatorId === 'string' && d.creatorId.trim() ? d.creatorId : null;
+
       tasks.push({
         id: n.id,
-        creator_key: d.creatorId || 'commander',
+        creator_key: creatorKey,
         assignee_key: d.assigneeAgentId || d.assigneeUserId || 'unassigned',
-        title: d.title || n.title,
-        description: d.description || '',
-        priority: priorityMap[d.priority] || 'normal',
-        status: statusMap[d.status] || 'queued',
-        started_at: d.createdAt,
-        completed_at: d.status === 'completed' ? d.updatedAt : null,
+        title: rawTitle,
+        description: typeof d.description === 'string' ? d.description : '',
+        priority: priorityMap[rawPriority] || 'normal',
+        status: statusMap[rawStatus] || 'queued',
+        started_at: createdAt,
+        completed_at: d.status === 'completed' ? d.updatedAt || null : null,
         completion_notes: d.evidence || null,
         blocker_note: d.blockerNote || null,
         blocker_category: d.blockerCategory || null,
         evidence: d.evidence ? [d.evidence] : [],
-        created_at: d.createdAt || new Date().toISOString(),
+        created_at: createdAt,
       });
     } else if (n.type === 'goal') {
       goals.push({
         id: n.id,
-        agent_key: Array.isArray(d.assignedAgentIds) && d.assignedAgentIds[0] ? d.assignedAgentIds[0] : 'nexus',
+        agent_key: Array.isArray(d.assignedAgentIds) && d.assignedAgentIds[0] ? d.assignedAgentIds[0] : '',
         title: d.displayId || 'Goal',
         objective: d.objective || n.title,
         status: d.status === 'completed' ? 'completed' : 'in_progress',

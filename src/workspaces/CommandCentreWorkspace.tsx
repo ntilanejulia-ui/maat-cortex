@@ -215,48 +215,60 @@ export const CommandCentreWorkspace: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              {agents.map((agent) => {
-                const isOnline = agent.status === 'online' || agent.status === 'working';
-                const statusBadgeClass = agent.status === 'unconfirmed'
-                  ? 'text-danger bg-danger/10 border-danger/20'
-                  : agent.status === 'unverified'
-                  ? 'text-text-muted bg-surface-2 border-border'
-                  : isOnline
-                  ? 'text-success bg-success/10 border-success/20'
-                  : 'text-primary bg-primary/10 border-primary/20';
-
-                return (
-                  <div
-                    key={agent.id}
-                    className="p-3 rounded-lg bg-surface-2/60 border border-border flex items-center justify-between gap-3"
+              {agents.length === 0 ? (
+                <div className="p-4 text-center rounded-lg bg-surface-2 border border-border text-xs text-text-muted flex items-center justify-between">
+                  <span>No registered agents or nodes in cloud.</span>
+                  <button
+                    onClick={() => setActiveWorkspace('agent_directory')}
+                    className="text-primary hover:underline font-mono text-[11px]"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-text truncate">
-                          {agent.name}
-                        </span>
-                        <span className="text-[11px] font-mono text-text-muted">
-                          {agent.handle}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-text-muted truncate mt-0.5">
-                        {agent.role}
-                      </div>
-                    </div>
+                    + Add Agent
+                  </button>
+                </div>
+              ) : (
+                agents.map((agent) => {
+                  const isOnline = agent.status === 'online' || agent.status === 'working';
+                  const statusBadgeClass = agent.status === 'unconfirmed'
+                    ? 'text-danger bg-danger/10 border-danger/20'
+                    : agent.status === 'unverified'
+                    ? 'text-text-muted bg-surface-2 border-border'
+                    : isOnline
+                    ? 'text-success bg-success/10 border-success/20'
+                    : 'text-primary bg-primary/10 border-primary/20';
 
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadgeClass}`}>
-                        {agent.status}
-                      </span>
-                      <span className="text-[10px] text-text-muted font-mono">
-                        {agent.presenceSetAt
-                          ? `set ${new Date(agent.presenceSetAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                          : 'default'}
-                      </span>
+                  return (
+                    <div
+                      key={agent.id}
+                      className="p-3 rounded-lg bg-surface-2/60 border border-border flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-text truncate">
+                            {agent.name}
+                          </span>
+                          <span className="text-[11px] font-mono text-text-muted">
+                            {agent.handle}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-text-muted truncate mt-0.5">
+                          {agent.role}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${statusBadgeClass}`}>
+                          {agent.status}
+                        </span>
+                        <span className="text-[10px] text-text-muted font-mono">
+                          {agent.presenceSetAt
+                            ? `set ${new Date(agent.presenceSetAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                            : 'default'}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 

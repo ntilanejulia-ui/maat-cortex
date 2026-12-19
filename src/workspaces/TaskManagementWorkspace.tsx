@@ -263,7 +263,7 @@ export const TaskManagementWorkspace: React.FC = () => {
                       }[task.priority];
 
                       const assignee = task.assigneeAgentId
-                        ? agents.find((a) => a.id === task.assigneeAgentId)?.name
+                        ? agents.find((a) => a.id === task.assigneeAgentId)?.name || task.assigneeAgentId
                         : task.assigneeUserId
                         ? 'Desmond'
                         : 'Unassigned';
@@ -356,7 +356,11 @@ export const TaskManagementWorkspace: React.FC = () => {
                     {task.priority}
                   </td>
                   <td className="py-3 px-4 text-text-muted">
-                    {task.assigneeAgentId ? 'Nexus Prime' : 'Desmond'}
+                    {task.assigneeAgentId
+                      ? agents.find((a) => a.id === task.assigneeAgentId)?.name || task.assigneeAgentId
+                      : task.assigneeUserId
+                      ? 'Desmond'
+                      : 'Unassigned'}
                   </td>
                   <td className="py-3 px-4 font-mono text-[11px] text-text-muted capitalize">
                     {task.type.replace('_', ' ')}

@@ -34,7 +34,7 @@ export const CommunicationsWorkspace: React.FC = () => {
   const [isComposing, setIsComposing] = useState(false);
 
   // Composer Form
-  const [toRecipientId, setToRecipientId] = useState<string>('agt_nexus_prime');
+  const [toRecipientId, setToRecipientId] = useState<string>(agents[0]?.id || 'all');
   const [intent, setIntent] = useState<CommsIntent>('INSTRUCT');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -68,7 +68,7 @@ export const CommunicationsWorkspace: React.FC = () => {
 
     const targetAgent = agents.find((a) => a.id === toRecipientId);
     const recipientKey = toRecipientId === 'all' ? 'all' : (targetAgent?.handle || targetAgent?.name || toRecipientId);
-    const recipientName = toRecipientId === 'all' ? 'All Organizational Nodes' : (targetAgent?.name || 'Nexus Prime');
+    const recipientName = toRecipientId === 'all' ? 'All Organizational Nodes' : (targetAgent?.name || toRecipientId);
 
     // Strict SwarmHive Envelope Format
     const envelopeBody = `TO: ${recipientKey}\nINTENT: ${intent}\nSUBJECT: ${subject.trim()}\nMESSAGE: ${body.trim()}`;
